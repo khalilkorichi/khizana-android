@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Hard zero-blur offset shadow -->
+    <path
+        android:fillColor="#FF0F111A"
+        android:pathData="M34,34 L80,34 Q86,34 86,40 L86,78 Q86,84 80,84 L34,84 Q28,84 28,78 L28,40 Q28,34 34,34 Z" />
+    <!-- Acid Lime Neo-Brutalist card badge -->
+    <path
+        android:fillColor="#FFE3FF3B"
+        android:pathData="M30,30 L76,30 Q82,30 82,36 L82,74 Q82,80 76,80 L30,80 Q24,80 24,74 L24,36 Q24,30 30,30 Z"
+        android:strokeWidth="3"
+        android:strokeColor="#FF0F111A" />
+    <!-- Stylised hanger silhouette -->
+    <path
+        android:pathData="M53,41 C53,38 55.5,36 58,37 C60,37.8 60,40.5 58,42 L53,46 L34,58 C32.5,59 33.2,61.5 35,61.5 L71,61.5 C72.8,61.5 73.5,59 72,58 L53,46"
+        android:strokeWidth="4"
+        android:strokeColor="#FF0F111A"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Minimalist 4-point star accent -->
+    <path
+        android:fillColor="#FF3A4EFB"
+        android:pathData="M71,40 L73,44 L77,46 L73,48 L71,52 L69,48 L65,46 L69,44 Z" />
+</vector>

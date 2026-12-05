@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // عزل كامل لبيانات كل مستخدم بحيث لا يمكن لأي حساب قراءة أو تعديل بيانات حساب آخر
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      match /measurements/{docId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+
+      match /wardrobe/{garmentId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+
+      match /outfits/{outfitId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+
+      match /travel_bags/{bagId} {
+        allow read, write: if request.auth != null && request.auth.uid == userId;
+      }
+    }
+  }
+}

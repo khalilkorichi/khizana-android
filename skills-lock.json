@@ -1,0 +1,68 @@
+{
+  "skills": {
+    "firebase-auth-basics": {
+      "commit": "2651897b88c2dd3313f4f1b348d46f42ec0b420f",
+      "computedHash": "0ec2e13f1492b5552c5db962c67f1b0d9b2c8f1c424d71ffa726ee26c751b683",
+      "skillPath": "skills/firebase-auth-basics/SKILL.md",
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
+    },
+    "firebase-basics": {
+      "commit": "2651897b88c2dd3313f4f1b348d46f42ec0b420f",
+      "computedHash": "07600b6684ce11f609ce62eb9fef9b2ef031fdeee991674569429cf6bae117f6",
+      "skillPath": "skills/firebase-basics/SKILL.md",
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
+    },
+    "firebase-firestore": {
+      "commit": "2651897b88c2dd3313f4f1b348d46f42ec0b420f",
+      "computedHash": "930ab200c65154e594cd276aa6b76bc03b0d59473f9b2e96790fa8d1dedad998",
+      "skillPath": "skills/firebase-firestore/SKILL.md",
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
+    },
+    "firestore-rules-creation": {
+      "commit": "2651897b88c2dd3313f4f1b348d46f42ec0b420f",
+      "computedHash": "5b6d63d084b12516e84059620db56e1ccc0757c942e088927cc230fbe462d35c",
+      "skillPath": "skills/firestore-rules-creation/SKILL.md",
+      "source": "firebase/agent-skills",
+      "sourceType": "github"
+    },
+    "gemini-api-dev": {
+      "commit": "74ef0a6020769b4ed583c8093179850a16ab9f2a",
+      "computedHash": "1d46a6c1a588504d341f46db3905aae831b6092fd52b82407cc48476af061ea8",
+      "skillPath": "skills/gemini-api-dev/SKILL.md",
+      "source": "google-gemini/gemini-skills",
+      "sourceType": "github"
+    },
+    "jetpack-compose-performance": {
+      "commit": "34c494c3338b336e14c8b7af7f64da7c119a7884",
+      "computedHash": "22e1854b3bd77e3619c1ccc72137bc13b338b474839e8e81409707933411b61a",
+      "skillPath": "jetpack-compose/jetpack-compose-performance/SKILL.md",
+      "source": "android/skills",
+      "sourceType": "github"
+    },
+    "kotlin-android": {
+      "commit": "6984b2e26670e66862d01bc7b7466b35b163d171",
+      "computedHash": "df4033230b0ef35ad1a46cc9eae117aa2c8ee63141170f50183178d440867015",
+      "skillPath": "skills/kotlin-android/SKILL.md",
+      "source": "ericrisco/rsc-harness",
+      "sourceType": "github"
+    },
+    "m3e": {
+      "commit": "d797717c3c95c1fda5631a6ecdc73554b3339edf",
+      "computedHash": "bc18591693616356524e560d172cb62215db860fcf87087b23aecb54d62d089e",
+      "skillPath": "SKILL.md",
+      "source": "mfskys/M3E-Skills",
+      "sourceType": "github"
+    },
+    "setting-up-compose-hotswan": {
+      "commit": "1b32f81724c0d71fe9ef093ca44697f559fdab6e",
+      "computedHash": "9acb64ce56231b5e3317837474047be75b192b5ccee8c32513a7525abe8351f1",
+      "skillPath": "hot-reload/setting-up-compose-hotswan/SKILL.md",
+      "source": "skydoves/compose-performance-skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

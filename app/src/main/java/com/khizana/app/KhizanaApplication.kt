@@ -8,6 +8,7 @@ import com.google.firebase.firestore.firestore
 import com.google.firebase.firestore.firestoreSettings
 import com.google.firebase.firestore.persistentCacheSettings
 import com.khizana.app.data.worker.LaundryAutomationWorker
+import com.khizana.app.data.worker.UpdateCheckWorker
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -26,6 +27,7 @@ class KhizanaApplication : Application(), Configuration.Provider {
         super.onCreate()
         configureFirestoreOfflinePersistence()
         runCatching { LaundryAutomationWorker.schedulePeriodicCheck(this) }
+        runCatching { UpdateCheckWorker.scheduleDailyCheck(this) }
     }
 
     private fun configureFirestoreOfflinePersistence() {

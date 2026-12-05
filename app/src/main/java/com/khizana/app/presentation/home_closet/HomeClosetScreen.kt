@@ -39,7 +39,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.AccessibilityNew
@@ -50,14 +49,12 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.FaceRetouchingNatural
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.LocalLaundryService
 import androidx.compose.material.icons.rounded.Luggage
 import androidx.compose.material.icons.rounded.Settings
@@ -130,15 +127,13 @@ fun HomeClosetRoute(
     onOpenSizeMatcher: () -> Unit,
     onOpenDailyStylist: () -> Unit,
     onOpenTravelBag: () -> Unit,
-    onSignOut: () -> Unit,
+    onOpenSettings: () -> Unit,
     viewModel: HomeClosetViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     HomeClosetScreen(
         state = uiState,
-        isDarkTheme = isDarkTheme,
-        onToggleTheme = onToggleTheme,
         onOpenAvatarEditor = onOpenAvatarEditor,
         onEditMeasurements = onEditMeasurements,
         onOpenAddGarment = onOpenAddGarment,
@@ -146,7 +141,7 @@ fun HomeClosetRoute(
         onOpenSizeMatcher = onOpenSizeMatcher,
         onOpenDailyStylist = onOpenDailyStylist,
         onOpenTravelBag = onOpenTravelBag,
-        onSignOut = onSignOut,
+        onOpenSettings = onOpenSettings,
         onSelectBottomTab = viewModel::onSelectBottomTab,
         onSelectClosetSubTab = viewModel::onSelectClosetSubTab,
         onToggleEquipGarment = viewModel::onToggleEquipGarment,
@@ -165,8 +160,6 @@ fun HomeClosetRoute(
 @Composable
 fun HomeClosetScreen(
     state: HomeClosetUiState,
-    isDarkTheme: Boolean,
-    onToggleTheme: () -> Unit,
     onOpenAvatarEditor: () -> Unit,
     onEditMeasurements: () -> Unit,
     onOpenAddGarment: () -> Unit,
@@ -174,7 +167,7 @@ fun HomeClosetScreen(
     onOpenSizeMatcher: () -> Unit,
     onOpenDailyStylist: () -> Unit,
     onOpenTravelBag: () -> Unit,
-    onSignOut: () -> Unit,
+    onOpenSettings: () -> Unit,
     onSelectBottomTab: (HomeBottomTab) -> Unit,
     onSelectClosetSubTab: (ClosetSubTab) -> Unit,
     onToggleEquipGarment: (Garment) -> Unit,
@@ -194,7 +187,6 @@ fun HomeClosetScreen(
     var cameraMode by remember { mutableStateOf(AvatarCameraMode.FULL_BODY) }
     var showSaveOutfitDialog by remember { mutableStateOf(false) }
     var showLaundryDialog by remember { mutableStateOf(false) }
-    var showQuickSettingsDialog by remember { mutableStateOf(false) }
 
     // Draggable split screen ratio: default 52% top 3D stage / 48% interactive bottom sheet
     var rawStageFraction by remember { mutableFloatStateOf(0.52f) }
@@ -323,17 +315,29 @@ fun HomeClosetScreen(
                                 size = 40.dp,
                                 shadowOffset = 3.dp,
                             )
-                            NeoBrutalistIconButton(
-                                icon = Icons.Rounded.Settings,
-                                contentDescription = "الإعدادات",
-                                onClick = { showQuickSettingsDialog = true },
-                                backgroundColor = KhizanaPalette.CoolBlack.copy(alpha = 0.78f),
-                                iconTint = KhizanaPalette.CoolWhite,
-                                borderColor = KhizanaPalette.CoolWhite,
-                                shadowColor = KhizanaPalette.CoolBlack,
-                                size = 40.dp,
-                                shadowOffset = 3.dp,
-                            )
+                            Box {
+                                NeoBrutalistIconButton(
+                                    icon = Icons.Rounded.Settings,
+                                    contentDescription = "الإعدادات",
+                                    onClick = onOpenSettings,
+                                    backgroundColor = KhizanaPalette.CoolBlack.copy(alpha = 0.78f),
+                                    iconTint = KhizanaPalette.CoolWhite,
+                                    borderColor = KhizanaPalette.CoolWhite,
+                                    shadowColor = KhizanaPalette.CoolBlack,
+                                    size = 40.dp,
+                                    shadowOffset = 3.dp,
+                                )
+                                if (state.hasAppUpdateAvailable) {
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .size(12.dp)
+                                            .clip(CircleShape)
+                                            .background(KhizanaPalette.AcidLime)
+                                            .border(2.dp, KhizanaPalette.CoolBlack, CircleShape),
+                                    )
+                                }
+                            }
                             NeoBrutalistIconButton(
                                 icon = Icons.Rounded.Add,
                                 contentDescription = "إضافة قطعة",
@@ -547,29 +551,6 @@ fun HomeClosetScreen(
             onInspectGarment = { garmentId ->
                 showLaundryDialog = false
                 onOpenGarmentDetail(garmentId)
-            },
-        )
-    }
-
-    // Dialog 3: Quick Settings & Account Sheet
-    if (showQuickSettingsDialog) {
-        QuickSettingsDialog(
-            profile = state.profile,
-            isGuest = state.isGuest,
-            isDarkTheme = isDarkTheme,
-            onDismiss = { showQuickSettingsDialog = false },
-            onToggleTheme = onToggleTheme,
-            onOpenAvatarEditor = {
-                showQuickSettingsDialog = false
-                onOpenAvatarEditor()
-            },
-            onEditMeasurements = {
-                showQuickSettingsDialog = false
-                onEditMeasurements()
-            },
-            onSignOut = {
-                showQuickSettingsDialog = false
-                onSignOut()
             },
         )
     }
@@ -1446,85 +1427,6 @@ private fun SmartLaundryDialog(
     }
 }
 
-@Composable
-private fun QuickSettingsDialog(
-    profile: UserProfile,
-    isGuest: Boolean,
-    isDarkTheme: Boolean,
-    onDismiss: () -> Unit,
-    onToggleTheme: () -> Unit,
-    onOpenAvatarEditor: () -> Unit,
-    onEditMeasurements: () -> Unit,
-    onSignOut: () -> Unit,
-) {
-    val colors = KhizanaTheme.colors
-
-    Dialog(onDismissRequest = onDismiss) {
-        NeoBrutalistCard(
-            modifier = Modifier.fillMaxWidth(),
-            backgroundColor = colors.surfaceCard,
-            borderColor = colors.border,
-            shadowColor = colors.shadow,
-            cornerRadius = 18.dp,
-            shadowOffset = 4.dp,
-            contentPadding = PaddingValues(18.dp),
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column {
-                        Text(
-                            text = profile.displayName.ifBlank { "خزانتي" },
-                            style = MaterialTheme.typography.titleLarge,
-                            color = colors.textPrimary,
-                        )
-                        Text(
-                            text = if (isGuest) "حساب محلي على الجهاز" else profile.email,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = colors.textSecondary,
-                        )
-                    }
-                    NeoBrutalistIconButton(
-                        icon = if (isDarkTheme) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                        contentDescription = if (isDarkTheme) "الوضع الفاتح" else "الوضع الداكن",
-                        onClick = onToggleTheme,
-                        backgroundColor = if (isDarkTheme) KhizanaPalette.AcidLime else KhizanaPalette.MidnightSlate,
-                        iconTint = if (isDarkTheme) KhizanaPalette.CoolBlack else KhizanaPalette.AcidLime,
-                        size = 42.dp,
-                    )
-                }
-
-                NeoBrutalistButton(
-                    text = "تخصيص وتعديل الشخصية",
-                    onClick = onOpenAvatarEditor,
-                    style = NeoBrutalistButtonStyle.AccentLime,
-                    leadingIcon = Icons.Rounded.FaceRetouchingNatural,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                NeoBrutalistButton(
-                    text = "تعديل الهوية والمقاسات",
-                    onClick = onEditMeasurements,
-                    style = NeoBrutalistButtonStyle.PrimaryGradient,
-                    leadingIcon = Icons.Rounded.Edit,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-
-                NeoBrutalistButton(
-                    text = "تسجيل الخروج",
-                    onClick = onSignOut,
-                    style = NeoBrutalistButtonStyle.Surface,
-                    leadingIcon = Icons.AutoMirrored.Rounded.Logout,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-    }
-}
-
 @Preview(name = "Home Closet Dark RTL", showSystemUi = true)
 @Composable
 private fun HomeClosetDarkPreview() {
@@ -1536,8 +1438,6 @@ private fun HomeClosetDarkPreview() {
                     profile = UserProfile(displayName = "خليل", gender = Gender.MALE),
                     measurements = BodyMeasurements(),
                 ),
-                isDarkTheme = true,
-                onToggleTheme = {},
                 onOpenAvatarEditor = {},
                 onEditMeasurements = {},
                 onOpenAddGarment = {},
@@ -1545,7 +1445,7 @@ private fun HomeClosetDarkPreview() {
                 onOpenSizeMatcher = {},
                 onOpenDailyStylist = {},
                 onOpenTravelBag = {},
-                onSignOut = {},
+                onOpenSettings = {},
                 onSelectBottomTab = {},
                 onSelectClosetSubTab = {},
                 onToggleEquipGarment = {},

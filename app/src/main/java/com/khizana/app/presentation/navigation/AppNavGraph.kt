@@ -24,6 +24,7 @@ import com.khizana.app.presentation.avatar_editor.AvatarEditorRoute
 import com.khizana.app.presentation.home_closet.HomeClosetRoute
 import com.khizana.app.presentation.onboarding.LoginRoute
 import com.khizana.app.presentation.onboarding.ProfileSetupRoute
+import com.khizana.app.presentation.settings.SettingsRoute
 import com.khizana.app.presentation.size_matcher.QuickSizeMatcherRoute
 import com.khizana.app.presentation.stylist.DailyStylistRoute
 import com.khizana.app.presentation.travel.TravelBagRoute
@@ -61,6 +62,9 @@ sealed interface KhizanaRoute {
 
     @Serializable
     data object TravelBag : KhizanaRoute
+
+    @Serializable
+    data object Settings : KhizanaRoute
 }
 
 @Composable
@@ -139,7 +143,7 @@ fun KhizanaNavGraph(
                     onOpenSizeMatcher = { navController.navigate(KhizanaRoute.SizeMatcher) },
                     onOpenDailyStylist = { navController.navigate(KhizanaRoute.DailyStylist) },
                     onOpenTravelBag = { navController.navigate(KhizanaRoute.TravelBag) },
-                    onSignOut = onSignOut,
+                    onOpenSettings = { navController.navigate(KhizanaRoute.Settings) },
                 )
             } else {
                 SplashLoadingScreen()
@@ -179,6 +183,17 @@ fun KhizanaNavGraph(
         composable<KhizanaRoute.TravelBag> {
             TravelBagRoute(
                 onNavigateBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<KhizanaRoute.Settings> {
+            SettingsRoute(
+                isDarkTheme = isDarkTheme,
+                onToggleTheme = onToggleTheme,
+                onNavigateBack = { navController.popBackStack() },
+                onOpenAvatarEditor = { navController.navigate(KhizanaRoute.AvatarEditor) },
+                onEditMeasurements = { navController.navigate(KhizanaRoute.ProfileSetup) },
+                onSignOut = onSignOut,
             )
         }
     }

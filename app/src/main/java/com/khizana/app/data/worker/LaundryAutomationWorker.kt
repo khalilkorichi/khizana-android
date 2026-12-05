@@ -20,6 +20,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.khizana.app.MainActivity
 import com.khizana.app.R
+import com.khizana.app.core.database.PreferencesDataStore
 import com.khizana.app.domain.repository.AuthRepository
 import com.khizana.app.domain.repository.AuthSessionState
 import com.khizana.app.domain.repository.WardrobeRepository
@@ -40,9 +41,11 @@ class LaundryAutomationWorker @AssistedInject constructor(
     private val authRepository: AuthRepository,
     private val wardrobeRepository: WardrobeRepository,
     private val careEngine: GarmentCareEngine,
+    private val preferencesDataStore: PreferencesDataStore,
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
+        if (!preferencesDataStore.laundryNotificationsEnabled.first()) return Result.success()
         val session = authRepository.sessionState.first { it !is AuthSessionState.Loading }
         if (session !is AuthSessionState.Authenticated) return Result.success()
 

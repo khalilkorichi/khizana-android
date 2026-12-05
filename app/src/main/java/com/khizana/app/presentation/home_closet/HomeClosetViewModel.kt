@@ -3,6 +3,8 @@ package com.khizana.app.presentation.home_closet
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.khizana.app.core.database.PreferencesDataStore
+import com.khizana.app.data.updater.GitHubReleaseUpdater
 import com.khizana.app.data.worker.LaundryAutomationWorker
 import com.khizana.app.domain.model.BodyMeasurements
 import com.khizana.app.domain.model.Garment
@@ -59,6 +61,7 @@ data class HomeClosetUiState(
     val redoStack: List<Map<GarmentCategory, String>> = emptyList(),
     val bannerMessageAr: String? = null,
     val isSavingAction: Boolean = false,
+    val hasAppUpdateAvailable: Boolean = false,
 ) {
     val canUndo: Boolean get() = undoStack.isNotEmpty()
     val canRedo: Boolean get() = redoStack.isNotEmpty()
@@ -92,6 +95,8 @@ class HomeClosetViewModel @Inject constructor(
     private val sizingRepository: SizingRepository,
     private val wardrobeRepository: WardrobeRepository,
     private val careEngine: GarmentCareEngine,
+    private val preferencesDataStore: PreferencesDataStore,
+    private val releaseUpdater: GitHubReleaseUpdater,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeClosetUiState())
@@ -102,6 +107,16 @@ class HomeClosetViewModel @Inject constructor(
 
     init {
         observeSessionData()
+        observeAppUpdateBadge()
+    }
+
+    private fun observeAppUpdateBadge() {
+        viewModelScope.launch {
+            preferencesDataStore.availableUpdateJson.collect { raw ->
+                val hasUpdate = releaseUpdater.decodeCachedUpdate(raw) != null
+                _uiState.update { it.copy(hasAppUpdateAvailable = hasUpdate) }
+            }
+        }
     }
 
     private fun observeSessionData() {

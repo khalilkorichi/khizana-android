@@ -78,6 +78,10 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        noCompress += listOf("glb", "gltf", "ktx", "filamat")
+    }
+
     testOptions {
         unitTests {
             isReturnDefaultValues = true
@@ -178,6 +182,9 @@ dependencies {
     implementation(libs.firebase.auth)
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.storage)
+
+    // 3D Avatar Rendering (SceneView + Google Filament glTF 2.0)
+    implementation(libs.sceneview)
 
     // Testing
     testImplementation(libs.junit)

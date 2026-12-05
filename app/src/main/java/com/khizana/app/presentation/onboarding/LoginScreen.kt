@@ -32,6 +32,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -44,7 +47,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khizana.app.core.designsystem.KhizanaPalette
 import com.khizana.app.core.designsystem.KhizanaShapeTokens
 import com.khizana.app.core.designsystem.KhizanaTheme
-import com.khizana.app.core.designsystem.components.DecorativeStarsLayer
 import com.khizana.app.core.designsystem.components.NeoBrutalistButton
 import com.khizana.app.core.designsystem.components.NeoBrutalistButtonStyle
 import com.khizana.app.core.designsystem.components.NeoBrutalistCard
@@ -54,7 +56,9 @@ import com.khizana.app.core.designsystem.components.NeoBrutalistTagTone
 import com.khizana.app.domain.model.AvatarConfig
 import com.khizana.app.domain.model.BodyBuild
 import com.khizana.app.domain.model.Gender
-import com.khizana.app.presentation.onboarding.components.StarterAvatarPreview
+import com.khizana.app.presentation.avatar3d.Avatar3DStage
+import com.khizana.app.presentation.avatar3d.Avatar3DState
+import com.khizana.app.presentation.avatar3d.AvatarCameraMode
 
 @Composable
 fun LoginRoute(
@@ -125,7 +129,22 @@ fun LoginScreen(
             )
         }
 
-        // Hero Midnight Stage with Stylized Avatar + Decorative Stars
+        // Hero Midnight Stage with Interactive 360° 3D Character
+        var heroCameraMode by remember { mutableStateOf(AvatarCameraMode.FULL_BODY) }
+        val heroAvatarState = remember {
+            Avatar3DState(
+                gender = Gender.MALE,
+                heightCm = 176f,
+                weightKg = 72f,
+                avatarConfig = AvatarConfig(
+                    skinToneHex = "#E0AC69",
+                    hairStyleId = "hair_short_01",
+                    facialHairId = "beard_trimmed_01",
+                    glassesId = "none",
+                    bodyBuild = BodyBuild.ATHLETIC,
+                ),
+            )
+        }
         NeoBrutalistCard(
             modifier = Modifier.fillMaxWidth(),
             backgroundBrush = KhizanaPalette.AvatarStageGradient,
@@ -135,47 +154,33 @@ fun LoginScreen(
             cornerRadius = 20.dp,
             contentPadding = PaddingValues(0.dp),
         ) {
-            Box(
+            Avatar3DStage(
+                state = heroAvatarState,
+                cameraMode = heroCameraMode,
+                onCameraModeChange = { heroCameraMode = it },
+                showCameraControls = true,
+                showAngleQuickBar = false,
+                interactive = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(280.dp),
-            ) {
-                DecorativeStarsLayer(modifier = Modifier.matchParentSize())
-
-                StarterAvatarPreview(
-                    gender = Gender.MALE,
-                    avatarConfig = AvatarConfig(
-                        skinToneHex = "#E0AC69",
-                        hairStyleId = "hair_short_01",
-                        facialHairId = "beard_trimmed_01",
-                        glassesId = "sunglasses_lime",
-                        bodyBuild = BodyBuild.ATHLETIC,
-                    ),
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .height(242.dp),
-                )
-
-                NeoBrutalistTag(
-                    text = "مقاسات cm دقيقة",
-                    tone = NeoBrutalistTagTone.AccentLime,
-                    leadingIcon = Icons.Rounded.Straighten,
-                    shadowOffset = 3.dp,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(14.dp),
-                )
-
-                NeoBrutalistTag(
-                    text = "تنسيق ذكي",
-                    tone = NeoBrutalistTagTone.ElectricBlue,
-                    leadingIcon = Icons.Rounded.AutoAwesome,
-                    shadowOffset = 3.dp,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(14.dp),
-                )
-            }
+                    .height(308.dp),
+                topStartOverlay = {
+                    NeoBrutalistTag(
+                        text = "مقاسات cm دقيقة",
+                        tone = NeoBrutalistTagTone.AccentLime,
+                        leadingIcon = Icons.Rounded.Straighten,
+                        shadowOffset = 3.dp,
+                    )
+                },
+                bottomEndOverlay = {
+                    NeoBrutalistTag(
+                        text = "تنسيق ذكي",
+                        tone = NeoBrutalistTagTone.ElectricBlue,
+                        leadingIcon = Icons.Rounded.AutoAwesome,
+                        shadowOffset = 3.dp,
+                    )
+                },
+            )
         }
 
         // Welcome Copy

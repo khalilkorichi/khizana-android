@@ -26,6 +26,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -36,7 +40,6 @@ import com.khizana.app.core.designsystem.KhizanaPalette
 import com.khizana.app.core.designsystem.KhizanaShapeTokens
 import com.khizana.app.core.designsystem.KhizanaTheme
 import com.khizana.app.core.designsystem.MeasurementNumberStyle
-import com.khizana.app.core.designsystem.components.DecorativeStarsLayer
 import com.khizana.app.core.designsystem.components.NeoBrutalistButton
 import com.khizana.app.core.designsystem.components.NeoBrutalistButtonStyle
 import com.khizana.app.core.designsystem.components.NeoBrutalistCard
@@ -45,7 +48,9 @@ import com.khizana.app.core.designsystem.components.NeoBrutalistTag
 import com.khizana.app.core.designsystem.components.NeoBrutalistTagTone
 import com.khizana.app.domain.model.BodyMeasurements
 import com.khizana.app.domain.model.UserProfile
-import com.khizana.app.presentation.onboarding.components.StarterAvatarPreview
+import com.khizana.app.presentation.avatar3d.Avatar3DStage
+import com.khizana.app.presentation.avatar3d.Avatar3DState
+import com.khizana.app.presentation.avatar3d.AvatarCameraMode
 
 /**
  * Post-onboarding profile & calibrated measurements hub bridging cleanly into
@@ -103,7 +108,16 @@ fun OnboardingCompleteScreen(
             )
         }
 
-        // Personalized Avatar Stage Card
+        // Personalized Interactive 360° 3D Avatar Stage Card
+        var cameraMode by remember { mutableStateOf(AvatarCameraMode.FULL_BODY) }
+        val avatarState = remember(profile) {
+            Avatar3DState(
+                gender = profile.gender,
+                heightCm = profile.heightCm,
+                weightKg = profile.weightKg,
+                avatarConfig = profile.avatarConfig,
+            )
+        }
         NeoBrutalistCard(
             modifier = Modifier.fillMaxWidth(),
             backgroundBrush = KhizanaPalette.AvatarStageGradient,
@@ -113,39 +127,24 @@ fun OnboardingCompleteScreen(
             cornerRadius = 20.dp,
             contentPadding = PaddingValues(0.dp),
         ) {
-            Box(
+            Avatar3DStage(
+                state = avatarState,
+                cameraMode = cameraMode,
+                onCameraModeChange = { cameraMode = it },
+                showCameraControls = true,
+                showAngleQuickBar = true,
+                interactive = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(276.dp),
-            ) {
-                DecorativeStarsLayer(modifier = Modifier.matchParentSize())
-
-                StarterAvatarPreview(
-                    gender = profile.gender,
-                    avatarConfig = profile.avatarConfig,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .height(240.dp),
-                )
-
-                NeoBrutalistTag(
-                    text = "${profile.gender.labelAr} • ${profile.heightCm.toInt()}cm / ${profile.weightKg.toInt()}kg",
-                    tone = NeoBrutalistTagTone.AccentLime,
-                    shadowOffset = 3.dp,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(14.dp),
-                )
-
-                NeoBrutalistTag(
-                    text = profile.preferredFit.labelAr.substringBefore(" "),
-                    tone = NeoBrutalistTagTone.ElectricBlue,
-                    shadowOffset = 3.dp,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(14.dp),
-                )
-            }
+                    .height(332.dp),
+                topStartOverlay = {
+                    NeoBrutalistTag(
+                        text = "${profile.gender.labelAr} • ${profile.heightCm.toInt()}cm / ${profile.weightKg.toInt()}kg",
+                        tone = NeoBrutalistTagTone.AccentLime,
+                        shadowOffset = 3.dp,
+                    )
+                },
+            )
         }
 
         // Standard Sizes Row

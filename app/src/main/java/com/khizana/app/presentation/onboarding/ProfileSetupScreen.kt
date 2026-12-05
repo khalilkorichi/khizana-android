@@ -49,7 +49,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,7 +67,6 @@ import com.khizana.app.core.designsystem.KhizanaPalette
 import com.khizana.app.core.designsystem.KhizanaShapeTokens
 import com.khizana.app.core.designsystem.KhizanaTheme
 import com.khizana.app.core.designsystem.MeasurementNumberStyle
-import com.khizana.app.core.designsystem.components.DecorativeStarsLayer
 import com.khizana.app.core.designsystem.components.NeoBrutalistButton
 import com.khizana.app.core.designsystem.components.NeoBrutalistButtonStyle
 import com.khizana.app.core.designsystem.components.NeoBrutalistCard
@@ -75,7 +76,9 @@ import com.khizana.app.core.designsystem.components.NeoBrutalistTextField
 import com.khizana.app.domain.model.BodyBuild
 import com.khizana.app.domain.model.FitPreference
 import com.khizana.app.domain.model.Gender
-import com.khizana.app.presentation.onboarding.components.StarterAvatarPreview
+import com.khizana.app.presentation.avatar3d.Avatar3DStage
+import com.khizana.app.presentation.avatar3d.Avatar3DState
+import com.khizana.app.presentation.avatar3d.AvatarCameraMode
 
 private val SkinToneSwatches = listOf(
     "#F8D9C6",
@@ -690,9 +693,21 @@ private fun StepAvatarStarter(
 ) {
     val colors = KhizanaTheme.colors
     val hairOptions = if (state.gender == Gender.MALE) MaleHairOptions else FemaleHairOptions
+    var cameraMode by remember { mutableStateOf(AvatarCameraMode.FULL_BODY) }
+
+    val heightCm = state.heightCmText.toFloatOrNull() ?: if (state.gender == Gender.MALE) 175f else 163f
+    val weightKg = state.weightKgText.toFloatOrNull() ?: if (state.gender == Gender.MALE) 72f else 58f
+    val avatarState = remember(state.gender, heightCm, weightKg, state.avatarConfig) {
+        Avatar3DState(
+            gender = state.gender,
+            heightCm = heightCm,
+            weightKg = weightKg,
+            avatarConfig = state.avatarConfig,
+        )
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        // Live Avatar Stage Preview
+        // Live 360° 3D Avatar Studio Stage with Dual Camera & 4-Angle Turnaround Bar
         NeoBrutalistCard(
             modifier = Modifier.fillMaxWidth(),
             backgroundBrush = KhizanaPalette.AvatarStageGradient,
@@ -702,80 +717,92 @@ private fun StepAvatarStarter(
             cornerRadius = 20.dp,
             contentPadding = PaddingValues(0.dp),
         ) {
-            Box(
+            Avatar3DStage(
+                state = avatarState,
+                cameraMode = cameraMode,
+                onCameraModeChange = { cameraMode = it },
+                showCameraControls = true,
+                showAngleQuickBar = true,
+                interactive = true,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(250.dp),
-            ) {
-                DecorativeStarsLayer(modifier = Modifier.matchParentSize())
-
-                StarterAvatarPreview(
-                    gender = state.gender,
-                    avatarConfig = state.avatarConfig,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .height(225.dp),
-                )
-
-                NeoBrutalistTag(
-                    text = state.avatarConfig.bodyBuild.labelAr,
-                    tone = NeoBrutalistTagTone.AccentLime,
-                    shadowOffset = 2.dp,
-                    modifier = Modifier
-                        .align(Alignment.TopStart)
-                        .padding(12.dp),
-                )
-            }
+                    .height(316.dp),
+                topStartOverlay = {
+                    NeoBrutalistTag(
+                        text = state.avatarConfig.bodyBuild.labelAr,
+                        tone = NeoBrutalistTagTone.AccentLime,
+                        shadowOffset = 2.dp,
+                    )
+                },
+            )
         }
 
-        // Skin Tone Swatches
+        // Skin Tone Swatches (auto-frames Head Close-Up)
         SwatchSelectorRow(
             title = "درجة لون البشرة",
             hexOptions = SkinToneSwatches,
             selectedHex = state.avatarConfig.skinToneHex,
-            onSelect = onSkinToneSelect,
+            onSelect = {
+                cameraMode = AvatarCameraMode.HEAD_CLOSE_UP
+                onSkinToneSelect(it)
+            },
         )
 
-        // Hair Style Chips
+        // Hair Style Chips (auto-frames Head Close-Up)
         OptionChipRow(
             title = if (state.gender == Gender.MALE) "تسريحة الشعر" else "الشعر / الحجاب",
             options = hairOptions,
             selectedId = state.avatarConfig.hairStyleId,
-            onSelect = onHairStyleSelect,
+            onSelect = {
+                cameraMode = AvatarCameraMode.HEAD_CLOSE_UP
+                onHairStyleSelect(it)
+            },
         )
 
-        // Hair / Hijab Color Swatches
+        // Hair / Hijab Color Swatches (auto-frames Head Close-Up)
         SwatchSelectorRow(
             title = if (state.avatarConfig.hairStyleId == "hair_hijab_03") "لون الحجاب" else "لون الشعر",
             hexOptions = HairColorSwatches,
             selectedHex = state.avatarConfig.hairColorHex,
-            onSelect = onHairColorSelect,
+            onSelect = {
+                cameraMode = AvatarCameraMode.HEAD_CLOSE_UP
+                onHairColorSelect(it)
+            },
         )
 
-        // Facial Hair (Male only)
+        // Facial Hair (Male only — auto-frames Head Close-Up)
         if (state.gender == Gender.MALE) {
             OptionChipRow(
                 title = "اللحية",
                 options = FacialHairOptions,
                 selectedId = state.avatarConfig.facialHairId,
-                onSelect = onFacialHairSelect,
+                onSelect = {
+                    cameraMode = AvatarCameraMode.HEAD_CLOSE_UP
+                    onFacialHairSelect(it)
+                },
             )
         }
 
-        // Glasses
+        // Glasses (auto-frames Head Close-Up)
         OptionChipRow(
             title = "النظارات",
             options = GlassesOptions,
             selectedId = state.avatarConfig.glassesId,
-            onSelect = onGlassesSelect,
+            onSelect = {
+                cameraMode = AvatarCameraMode.HEAD_CLOSE_UP
+                onGlassesSelect(it)
+            },
         )
 
-        // Body Build fine-tuning
+        // Body Build fine-tuning (auto-frames Full Body)
         OptionChipRow(
             title = "بنية الجسم",
             options = BodyBuild.entries.map { StyleOption(it.name, it.labelAr) },
             selectedId = state.avatarConfig.bodyBuild.name,
-            onSelect = { name -> onBodyBuildSelect(BodyBuild.valueOf(name)) },
+            onSelect = { name ->
+                cameraMode = AvatarCameraMode.FULL_BODY
+                onBodyBuildSelect(BodyBuild.valueOf(name))
+            },
         )
     }
 }

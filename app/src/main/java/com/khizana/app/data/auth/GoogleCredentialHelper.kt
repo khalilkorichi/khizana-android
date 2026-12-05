@@ -25,7 +25,7 @@ class GoogleCredentialHelper @Inject constructor() {
         val webClientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
         if (webClientId.isBlank()) {
             return Result.failure(
-                IllegalStateException("معرّف Google Web Client غير مضبوط في local.properties"),
+                IllegalStateException("خدمة تسجيل الدخول بحساب جوجل غير متاحة حالياً، يمكنك المتابعة بدون حساب الآن."),
             )
         }
 
@@ -63,7 +63,7 @@ class GoogleCredentialHelper @Inject constructor() {
         } catch (_: NoCredentialException) {
             Result.failure(
                 IllegalStateException(
-                    "لم يتم العثور على حساب جوجل مفعّل على هذا الجهاز. أضف حساب جوجل في إعدادات الجهاز أو استخدم الدخول المحلي للتجربة.",
+                    "لم يتم العثور على حساب جوجل مفعّل على هذا الجهاز. أضف حساب جوجل في إعدادات الجهاز أو اختر المتابعة بدون حساب الآن.",
                 ),
             )
         } catch (e: GetCredentialException) {

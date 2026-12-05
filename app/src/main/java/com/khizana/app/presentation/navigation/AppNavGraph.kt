@@ -23,7 +23,6 @@ import com.khizana.app.core.designsystem.KhizanaTheme
 import com.khizana.app.presentation.home_ready.OnboardingCompleteScreen
 import com.khizana.app.presentation.onboarding.LoginRoute
 import com.khizana.app.presentation.onboarding.ProfileSetupRoute
-import com.khizana.app.presentation.showcase.DesignSystemShowcaseScreen
 import kotlinx.serialization.Serializable
 
 sealed interface KhizanaRoute {
@@ -38,9 +37,6 @@ sealed interface KhizanaRoute {
 
     @Serializable
     data object Home : KhizanaRoute
-
-    @Serializable
-    data object DesignShowcase : KhizanaRoute
 }
 
 @Composable
@@ -114,19 +110,11 @@ fun KhizanaNavGraph(
                     isDarkTheme = isDarkTheme,
                     onToggleTheme = onToggleTheme,
                     onEditProfileClick = { navController.navigate(KhizanaRoute.ProfileSetup) },
-                    onOpenDesignShowcase = { navController.navigate(KhizanaRoute.DesignShowcase) },
                     onSignOutClick = onSignOut,
                 )
             } else {
                 SplashLoadingScreen()
             }
-        }
-
-        composable<KhizanaRoute.DesignShowcase> {
-            DesignSystemShowcaseScreen(
-                isDarkTheme = isDarkTheme,
-                onToggleTheme = onToggleTheme,
-            )
         }
     }
 }

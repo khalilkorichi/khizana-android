@@ -44,7 +44,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khizana.app.core.designsystem.KhizanaPalette
 import com.khizana.app.core.designsystem.KhizanaShapeTokens
 import com.khizana.app.core.designsystem.KhizanaTheme
-import com.khizana.app.core.designsystem.LatinBrandStyle
 import com.khizana.app.core.designsystem.components.DecorativeStarsLayer
 import com.khizana.app.core.designsystem.components.NeoBrutalistButton
 import com.khizana.app.core.designsystem.components.NeoBrutalistButtonStyle
@@ -105,24 +104,14 @@ fun LoginScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(
-                        text = "خزانة",
-                        style = MaterialTheme.typography.displayMedium,
-                        color = colors.textPrimary,
-                    )
-                    NeoBrutalistTag(
-                        text = "AI Fit",
-                        tone = NeoBrutalistTagTone.AccentLime,
-                        shadowOffset = 2.dp,
-                    )
-                }
                 Text(
-                    text = "khizana • smart wardrobe & fit",
-                    style = LatinBrandStyle,
+                    text = "خزانة",
+                    style = MaterialTheme.typography.displayMedium,
+                    color = colors.textPrimary,
+                )
+                Text(
+                    text = "خزانتك ومقاساتك الذكية",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = colors.textSecondary,
                 )
             }
@@ -244,7 +233,7 @@ fun LoginScreen(
             )
 
             NeoBrutalistButton(
-                text = if (state.isEnteringGuest) "جاري تهيئة الجلسة المحلية..." else "الدخول كضيف محلي (بدون حساب)",
+                text = if (state.isEnteringGuest) "جاري تجهيز خزانتك..." else "المتابعة بدون حساب الآن",
                 onClick = onContinueAsGuestClick,
                 modifier = Modifier.fillMaxWidth(),
                 style = NeoBrutalistButtonStyle.Surface,
@@ -271,7 +260,7 @@ fun LoginScreen(
                     modifier = Modifier.size(20.dp),
                 )
                 Text(
-                    text = "يعمل بدون إنترنت أولاً: تُحفظ مقاساتك وخزانتك محلياً وتتم المزامنة تلقائياً مع سحابة Firebase فور توفر الشبكة.",
+                    text = "تعمل خزانتك ومقاساتك حتى بدون إنترنت داخل المتاجر، وتُحفظ بياناتك تلقائياً في حسابك فور اتصالك بالشبكة.",
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.textSecondary,
                 )

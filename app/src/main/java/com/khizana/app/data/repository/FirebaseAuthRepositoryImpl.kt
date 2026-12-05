@@ -53,7 +53,7 @@ class FirebaseAuthRepositoryImpl @Inject constructor(
                 AuthenticatedUser(
                     uid = LOCAL_GUEST_UID,
                     displayName = "خليل",
-                    email = "وضع الضيف المحلي (بدون إنترنت)",
+                    email = "حفظ محلي على جهازك",
                     photoUrl = null,
                     isGuest = true,
                 ),
@@ -68,7 +68,7 @@ class FirebaseAuthRepositoryImpl @Inject constructor(
                 val credential = GoogleAuthProvider.getCredential(idToken, null)
                 val authResult = firebaseAuth.signInWithCredential(credential).await()
                 val user = authResult.user
-                    ?: error("تعذر استرجاع بيانات المستخدم من Firebase Auth")
+                    ?: error("تعذر قراءة بيانات حسابك، يرجى المحاولة مجدداً")
 
                 preferencesDataStore.setGuestMode(false)
 
@@ -89,7 +89,7 @@ class FirebaseAuthRepositoryImpl @Inject constructor(
                 AuthenticatedUser(
                     uid = LOCAL_GUEST_UID,
                     displayName = "خليل",
-                    email = "وضع الضيف المحلي (بدون إنترنت)",
+                    email = "حفظ محلي على جهازك",
                     photoUrl = null,
                     isGuest = true,
                 )

@@ -43,7 +43,7 @@ class LoginViewModel @Inject constructor(
                         _uiState.update {
                             it.copy(
                                 isSigningInWithGoogle = false,
-                                errorMessage = err.localizedMessage ?: "تعذر ربط الحساب بـ Firebase",
+                                errorMessage = err.localizedMessage ?: "تعذر إتمام تسجيل الدخول، يرجى المحاولة مجدداً",
                             )
                         }
                     }.onSuccess {

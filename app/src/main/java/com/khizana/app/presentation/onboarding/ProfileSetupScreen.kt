@@ -364,7 +364,7 @@ private fun StepIdentityAndGender(
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "اختر الفئة (لتكييف فئات الخزانة ومعادلات المقاس)",
+                text = "اختر الفئة لتخصيص خزانتك ومقاساتك",
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.textPrimary,
             )
@@ -436,7 +436,7 @@ private fun StepIdentityAndGender(
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "تفضيل قصة الملابس (Ease Allowance)",
+                text = "تفضيل قصة الملابس",
                 style = MaterialTheme.typography.titleMedium,
                 color = colors.textPrimary,
             )

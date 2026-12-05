@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,7 +59,6 @@ fun OnboardingCompleteScreen(
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
     onEditProfileClick: () -> Unit,
-    onOpenDesignShowcase: () -> Unit,
     onSignOutClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -89,7 +87,7 @@ fun OnboardingCompleteScreen(
                     color = colors.textPrimary,
                 )
                 NeoBrutalistTag(
-                    text = if (isGuest) "محفوظ محلياً (ضيف)" else "متزامن مع Firebase",
+                    text = if (isGuest) "محفوظ على جهازك" else "محفوظ في حسابك",
                     tone = if (isGuest) NeoBrutalistTagTone.Neutral else NeoBrutalistTagTone.Clean,
                     leadingIcon = if (isGuest) Icons.Rounded.CloudOff else Icons.Rounded.CloudDone,
                     shadowOffset = 0.dp,
@@ -189,25 +187,13 @@ fun OnboardingCompleteScreen(
             leadingIcon = Icons.Rounded.Edit,
         )
 
-        Row(
+        NeoBrutalistButton(
+            text = "تسجيل الخروج",
+            onClick = onSignOutClick,
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            NeoBrutalistButton(
-                text = "نظام التصميم",
-                onClick = onOpenDesignShowcase,
-                modifier = Modifier.weight(1f),
-                style = NeoBrutalistButtonStyle.Surface,
-                leadingIcon = Icons.Rounded.Palette,
-            )
-            NeoBrutalistButton(
-                text = "تسجيل الخروج",
-                onClick = onSignOutClick,
-                modifier = Modifier.weight(1f),
-                style = NeoBrutalistButtonStyle.Danger,
-                leadingIcon = Icons.AutoMirrored.Rounded.Logout,
-            )
-        }
+            style = NeoBrutalistButtonStyle.Surface,
+            leadingIcon = Icons.AutoMirrored.Rounded.Logout,
+        )
 
         Spacer(modifier = Modifier.height(6.dp))
     }
@@ -290,7 +276,6 @@ private fun OnboardingCompletePreview() {
                 isDarkTheme = false,
                 onToggleTheme = {},
                 onEditProfileClick = {},
-                onOpenDesignShowcase = {},
                 onSignOutClick = {},
             )
         }

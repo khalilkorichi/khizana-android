@@ -18,7 +18,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.tooling.preview.Preview
@@ -83,7 +82,7 @@ fun DecorativeStarsLayer(
 
     Box(
         modifier = modifier.drawWithCache {
-            val unitStarPath = buildFourPointStarPath()
+            val reusablePath = Path()
             val strokePx = 1.5.dp.toPx()
             val strokeStyle = Stroke(width = strokePx)
 
@@ -96,25 +95,18 @@ fun DecorativeStarsLayer(
 
                     val phaseWave = kotlin.math.abs(((basePulse + star.phaseOffset) % 1f) * 2f - 1f)
                     val scale = if (pulseState != null) 0.90f + 0.16f * phaseWave else 1f
-                    val alpha = if (pulseState != null) 0.72f + 0.28f * phaseWave else 0.92f
+                    val alpha = if (pulseState != null) 0.78f + 0.22f * phaseWave else 0.95f
 
-                    withTransform({
-                        translate(left = cx, top = cy)
-                        scale(scaleX = radiusPx * scale, scaleY = radiusPx * scale)
-                    }) {
-                        drawPath(
-                            path = unitStarPath,
-                            color = star.color.copy(alpha = alpha),
-                        )
-                    }
+                    reusablePath.rewind()
+                    buildFourPointStarPathInto(reusablePath, cx, cy, radiusPx * scale)
 
-                    // Crisp outline scaled in screen space to preserve Neo-Brutalist ink weight
-                    val outlinePath = Path().apply {
-                        buildFourPointStarPathInto(this, cx, cy, radiusPx * scale)
-                    }
                     drawPath(
-                        path = outlinePath,
-                        color = KhizanaPalette.CoolBlack.copy(alpha = 0.65f * alpha),
+                        path = reusablePath,
+                        color = star.color.copy(alpha = alpha),
+                    )
+                    drawPath(
+                        path = reusablePath,
+                        color = KhizanaPalette.CoolBlack.copy(alpha = 0.75f * alpha),
                         style = strokeStyle,
                     )
                 }
@@ -123,18 +115,8 @@ fun DecorativeStarsLayer(
     )
 }
 
-private fun buildFourPointStarPath(): Path = Path().apply {
-    val inner = 0.28f
-    moveTo(0f, -1f)
-    quadraticTo(inner * 0.45f, -inner * 0.45f, 1f, 0f)
-    quadraticTo(inner * 0.45f, inner * 0.45f, 0f, 1f)
-    quadraticTo(-inner * 0.45f, inner * 0.45f, -1f, 0f)
-    quadraticTo(-inner * 0.45f, -inner * 0.45f, 0f, -1f)
-    close()
-}
-
 private fun buildFourPointStarPathInto(path: Path, cx: Float, cy: Float, r: Float) {
-    val ctrl = r * 0.13f
+    val ctrl = r * 0.16f
     path.moveTo(cx, cy - r)
     path.quadraticTo(cx + ctrl, cy - ctrl, cx + r, cy)
     path.quadraticTo(cx + ctrl, cy + ctrl, cx, cy + r)

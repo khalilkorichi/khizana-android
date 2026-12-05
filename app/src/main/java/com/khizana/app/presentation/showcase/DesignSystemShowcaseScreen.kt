@@ -492,11 +492,13 @@ private fun PaletteChip(
             .border(BorderStroke(KhizanaShapeTokens.BorderWidth, KhizanaTheme.colors.border), shape),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = hex,
-            style = MaterialTheme.typography.labelSmall,
-            color = textColor,
-        )
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Text(
+                text = hex,
+                style = MaterialTheme.typography.labelSmall,
+                color = textColor,
+            )
+        }
     }
 }
 

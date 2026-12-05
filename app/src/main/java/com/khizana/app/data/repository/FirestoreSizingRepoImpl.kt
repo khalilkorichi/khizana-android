@@ -6,6 +6,7 @@ import com.google.firebase.firestore.SetOptions
 import com.khizana.app.core.database.PreferencesDataStore
 import com.khizana.app.core.di.IoDispatcher
 import com.khizana.app.domain.model.AvatarConfig
+import com.khizana.app.domain.model.AvatarMorphWeights
 import com.khizana.app.domain.model.BodyBuild
 import com.khizana.app.domain.model.BodyMeasurements
 import com.khizana.app.domain.model.FitPreference
@@ -16,6 +17,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -113,10 +115,46 @@ class FirestoreSizingRepoImpl @Inject constructor(
             batch.set(userRef, finalizedProfile.toFirestoreMap(), SetOptions.merge())
             batch.set(measurementsRef, finalizedMeasurements.toFirestoreMap(), SetOptions.merge())
 
-            // Offline-first: wait briefly for server ack; if offline, local 100MB cache already committed
-            // and will sync automatically when connectivity returns.
             withTimeoutOrNull(SERVER_ACK_TIMEOUT_MS) {
                 batch.commit().await()
+            }
+            Unit
+        }
+    }
+
+    override suspend fun updateAvatarConfig(
+        uid: String,
+        avatarConfig: AvatarConfig,
+        isGuest: Boolean,
+    ): Result<Unit> = withContext(ioDispatcher) {
+        runCatching {
+            val now = System.currentTimeMillis()
+
+            if (isGuest) {
+                val rawProfile = preferencesDataStore.guestProfileJson.first()
+                val existingProfile = rawProfile?.let {
+                    runCatching { json.decodeFromString<UserProfile>(it) }.getOrNull()
+                } ?: UserProfile(uid = uid, onboardingCompleted = true)
+                val updatedProfile = existingProfile.copy(
+                    avatarConfig = avatarConfig,
+                    updatedAt = now,
+                )
+                val existingMeasurementsRaw = preferencesDataStore.guestMeasurementsJson.first()
+                    ?: json.encodeToString(BodyMeasurements())
+                preferencesDataStore.saveGuestData(
+                    profileJson = json.encodeToString(updatedProfile),
+                    measurementsJson = existingMeasurementsRaw,
+                )
+                return@runCatching
+            }
+
+            val userRef = firestore.collection(COLLECTION_USERS).document(uid)
+            val payload = mapOf(
+                "avatarConfig" to avatarConfig.toFirestoreMap(),
+                "updatedAt" to now,
+            )
+            withTimeoutOrNull(SERVER_ACK_TIMEOUT_MS) {
+                userRef.set(payload, SetOptions.merge()).await()
             }
             Unit
         }
@@ -132,16 +170,44 @@ class FirestoreSizingRepoImpl @Inject constructor(
         "weightKg" to weightKg.toDouble(),
         "preferredFit" to preferredFit.name,
         "onboardingCompleted" to onboardingCompleted,
-        "avatarConfig" to mapOf(
-            "skinToneHex" to avatarConfig.skinToneHex,
-            "hairStyleId" to avatarConfig.hairStyleId,
-            "hairColorHex" to avatarConfig.hairColorHex,
-            "facialHairId" to avatarConfig.facialHairId,
-            "glassesId" to avatarConfig.glassesId,
-            "bodyBuild" to avatarConfig.bodyBuild.name,
-            "customAvatarOverlayUrl" to avatarConfig.customAvatarOverlayUrl,
-        ),
+        "avatarConfig" to avatarConfig.toFirestoreMap(),
         "updatedAt" to updatedAt,
+    )
+
+    private fun AvatarConfig.toFirestoreMap(): Map<String, Any?> = mapOf(
+        "skinToneHex" to skinToneHex,
+        "hairStyleId" to hairStyleId,
+        "hairColorHex" to hairColorHex,
+        "facialHairId" to facialHairId,
+        "facialHairColorHex" to facialHairColorHex,
+        "faceShapeId" to faceShapeId,
+        "jawShapeId" to jawShapeId,
+        "chinShapeId" to chinShapeId,
+        "eyeShapeId" to eyeShapeId,
+        "eyeColorHex" to eyeColorHex,
+        "eyebrowShapeId" to eyebrowShapeId,
+        "eyebrowColorHex" to eyebrowColorHex,
+        "noseShapeId" to noseShapeId,
+        "mouthShapeId" to mouthShapeId,
+        "lipColorHex" to lipColorHex,
+        "earShapeId" to earShapeId,
+        "glassesId" to glassesId,
+        "bodyBuild" to bodyBuild.name,
+        "morphWeights" to mapOf(
+            "faceWidth" to morphWeights.faceWidth.toDouble(),
+            "jawSharpness" to morphWeights.jawSharpness.toDouble(),
+            "chinLength" to morphWeights.chinLength.toDouble(),
+            "eyeSize" to morphWeights.eyeSize.toDouble(),
+            "eyeSpacing" to morphWeights.eyeSpacing.toDouble(),
+            "eyebrowHeight" to morphWeights.eyebrowHeight.toDouble(),
+            "eyebrowThickness" to morphWeights.eyebrowThickness.toDouble(),
+            "noseSize" to morphWeights.noseSize.toDouble(),
+            "noseLength" to morphWeights.noseLength.toDouble(),
+            "mouthWidth" to morphWeights.mouthWidth.toDouble(),
+            "lipFullness" to morphWeights.lipFullness.toDouble(),
+            "earSize" to morphWeights.earSize.toDouble(),
+        ),
+        "customAvatarOverlayUrl" to customAvatarOverlayUrl,
     )
 
     private fun BodyMeasurements.toFirestoreMap(): Map<String, Any?> = mapOf(
@@ -167,11 +233,18 @@ class FirestoreSizingRepoImpl @Inject constructor(
     @Suppress("UNCHECKED_CAST")
     private fun DocumentSnapshot.toUserProfile(fallbackUid: String): UserProfile {
         val avatarMap = get("avatarConfig") as? Map<String, Any?> ?: emptyMap()
+        val morphMap = avatarMap["morphWeights"] as? Map<String, Any?> ?: emptyMap()
         val gender = runCatching { Gender.valueOf(getString("gender") ?: "MALE") }.getOrDefault(Gender.MALE)
         val fit = runCatching { FitPreference.valueOf(getString("preferredFit") ?: "REGULAR") }
             .getOrDefault(FitPreference.REGULAR)
         val bodyBuild = runCatching { BodyBuild.valueOf(avatarMap["bodyBuild"] as? String ?: "REGULAR") }
             .getOrDefault(BodyBuild.REGULAR)
+
+        fun morphNum(key: String): Float =
+            ((morphMap[key] as? Number)?.toFloat() ?: 0.5f).coerceIn(0f, 1f)
+
+        val defaultHair = if (gender == Gender.MALE) "hair_short_01" else "hair_long_wavy_01"
+        val hairColor = avatarMap["hairColorHex"] as? String ?: "#1C1C1C"
 
         return UserProfile(
             uid = getString("uid") ?: fallbackUid,
@@ -184,11 +257,37 @@ class FirestoreSizingRepoImpl @Inject constructor(
             preferredFit = fit,
             avatarConfig = AvatarConfig(
                 skinToneHex = avatarMap["skinToneHex"] as? String ?: "#E0AC69",
-                hairStyleId = avatarMap["hairStyleId"] as? String ?: "hair_short_01",
-                hairColorHex = avatarMap["hairColorHex"] as? String ?: "#1C1C1C",
+                hairStyleId = avatarMap["hairStyleId"] as? String ?: defaultHair,
+                hairColorHex = hairColor,
                 facialHairId = avatarMap["facialHairId"] as? String ?: "none",
+                facialHairColorHex = avatarMap["facialHairColorHex"] as? String ?: hairColor,
+                faceShapeId = avatarMap["faceShapeId"] as? String ?: "face_oval",
+                jawShapeId = avatarMap["jawShapeId"] as? String ?: "jaw_balanced",
+                chinShapeId = avatarMap["chinShapeId"] as? String ?: "chin_balanced",
+                eyeShapeId = avatarMap["eyeShapeId"] as? String ?: "eye_almond",
+                eyeColorHex = avatarMap["eyeColorHex"] as? String ?: "#4B3621",
+                eyebrowShapeId = avatarMap["eyebrowShapeId"] as? String ?: "brow_natural",
+                eyebrowColorHex = avatarMap["eyebrowColorHex"] as? String ?: hairColor,
+                noseShapeId = avatarMap["noseShapeId"] as? String ?: "nose_straight",
+                mouthShapeId = avatarMap["mouthShapeId"] as? String ?: "mouth_medium",
+                lipColorHex = avatarMap["lipColorHex"] as? String ?: "#C98276",
+                earShapeId = avatarMap["earShapeId"] as? String ?: "ear_medium",
                 glassesId = avatarMap["glassesId"] as? String ?: "none",
                 bodyBuild = bodyBuild,
+                morphWeights = AvatarMorphWeights(
+                    faceWidth = morphNum("faceWidth"),
+                    jawSharpness = morphNum("jawSharpness"),
+                    chinLength = morphNum("chinLength"),
+                    eyeSize = morphNum("eyeSize"),
+                    eyeSpacing = morphNum("eyeSpacing"),
+                    eyebrowHeight = morphNum("eyebrowHeight"),
+                    eyebrowThickness = morphNum("eyebrowThickness"),
+                    noseSize = morphNum("noseSize"),
+                    noseLength = morphNum("noseLength"),
+                    mouthWidth = morphNum("mouthWidth"),
+                    lipFullness = morphNum("lipFullness"),
+                    earSize = morphNum("earSize"),
+                ),
                 customAvatarOverlayUrl = avatarMap["customAvatarOverlayUrl"] as? String,
             ),
             onboardingCompleted = getBoolean("onboardingCompleted") ?: false,

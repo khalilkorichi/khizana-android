@@ -17,10 +17,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FaceRetouchingNatural
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,6 +65,7 @@ fun OnboardingCompleteScreen(
     isGuest: Boolean,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
+    onOpenAvatarEditorClick: () -> Unit,
     onEditProfileClick: () -> Unit,
     onSignOutClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -139,9 +142,11 @@ fun OnboardingCompleteScreen(
                     .height(332.dp),
                 topStartOverlay = {
                     NeoBrutalistTag(
-                        text = "${profile.gender.labelAr} • ${profile.heightCm.toInt()}cm / ${profile.weightKg.toInt()}kg",
+                        text = "تعديل الشخصية",
                         tone = NeoBrutalistTagTone.AccentLime,
+                        leadingIcon = Icons.Rounded.FaceRetouchingNatural,
                         shadowOffset = 3.dp,
+                        onClick = onOpenAvatarEditorClick,
                     )
                 },
             )
@@ -179,7 +184,15 @@ fun OnboardingCompleteScreen(
 
         // Actions
         NeoBrutalistButton(
-            text = "تعديل المقاسات والشخصية",
+            text = "تخصيص وتعديل الشخصية",
+            onClick = onOpenAvatarEditorClick,
+            modifier = Modifier.fillMaxWidth(),
+            style = NeoBrutalistButtonStyle.AccentLime,
+            leadingIcon = Icons.Rounded.AutoAwesome,
+        )
+
+        NeoBrutalistButton(
+            text = "تعديل المقاسات والبيانات",
             onClick = onEditProfileClick,
             modifier = Modifier.fillMaxWidth(),
             style = NeoBrutalistButtonStyle.PrimaryGradient,
@@ -274,6 +287,7 @@ private fun OnboardingCompletePreview() {
                 isGuest = false,
                 isDarkTheme = false,
                 onToggleTheme = {},
+                onOpenAvatarEditorClick = {},
                 onEditProfileClick = {},
                 onSignOutClick = {},
             )

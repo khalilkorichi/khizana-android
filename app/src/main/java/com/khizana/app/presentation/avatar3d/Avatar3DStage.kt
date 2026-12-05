@@ -111,8 +111,12 @@ fun Avatar3DStage(
     showAngleQuickBar: Boolean = false,
     interactive: Boolean = true,
     initialYawDegrees: Float = 0f,
+    targetYawDegrees: Float? = null,
+    yawTriggerKey: Any? = null,
     showDecorativeStars: Boolean = true,
     topStartOverlay: (@Composable BoxScope.() -> Unit)? = null,
+    topEndOverlay: (@Composable BoxScope.() -> Unit)? = null,
+    bottomStartOverlay: (@Composable BoxScope.() -> Unit)? = null,
     bottomEndOverlay: (@Composable BoxScope.() -> Unit)? = null,
 ) {
     val isPreview = LocalInspectionMode.current
@@ -122,12 +126,19 @@ fun Avatar3DStage(
     val spatialSpring = KhizanaTheme.motionScheme.defaultSpatialSpec<Float>()
 
     val assetSpec = remember(state.gender) { AvatarBaseAssetSpec.forGender(state.gender) }
-    val bodyScale = remember(state.gender, state.heightCm, state.weightKg, state.avatarConfig.bodyBuild) {
+    val bodyScale = remember(
+        state.gender,
+        state.heightCm,
+        state.weightKg,
+        state.avatarConfig.bodyBuild,
+        state.avatarConfig.morphWeights.faceWidth,
+    ) {
         Avatar3DNodeBinder.calculateBodyScale(
             gender = state.gender,
             heightCm = state.heightCm,
             weightKg = state.weightKg,
             bodyBuild = state.avatarConfig.bodyBuild,
+            faceWidthWeight = state.avatarConfig.morphWeights.faceWidth,
         )
     }
 
@@ -180,6 +191,20 @@ fun Avatar3DStage(
             val current = yawDegrees.value
             val normalizedCurrent = ((current % 360f) + 360f) % 360f
             var delta = targetDegrees - normalizedCurrent
+            if (delta > 180f) delta -= 360f
+            if (delta < -180f) delta += 360f
+            yawDegrees.animateTo(
+                targetValue = current + delta,
+                animationSpec = spatialSpring,
+            )
+        }
+    }
+
+    LaunchedEffect(targetYawDegrees, yawTriggerKey) {
+        if (targetYawDegrees != null) {
+            val current = yawDegrees.value
+            val normalizedCurrent = ((current % 360f) + 360f) % 360f
+            var delta = targetYawDegrees - normalizedCurrent
             if (delta > 180f) delta -= 360f
             if (delta < -180f) delta += 360f
             yawDegrees.animateTo(
@@ -530,8 +555,15 @@ fun Avatar3DStage(
             )
         }
 
-        // 4. Camera Dual-Mode Toggle Button (Full Body <-> Head Close-Up)
-        if (showCameraControls && onCameraModeChange != null) {
+        // 4. Camera Dual-Mode Toggle Button OR Caller Top-End Slot
+        if (topEndOverlay != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(12.dp),
+                content = topEndOverlay,
+            )
+        } else if (showCameraControls && onCameraModeChange != null) {
             val isCloseUp = cameraMode == AvatarCameraMode.HEAD_CLOSE_UP
             NeoBrutalistIconButton(
                 icon = if (isCloseUp) Icons.Rounded.AccessibilityNew else Icons.Rounded.Face,
@@ -558,19 +590,15 @@ fun Avatar3DStage(
             )
         }
 
-        // 5. Bottom Controls: Optional 4-Angle Quick Turnaround Bar or Subtle 360° Reset Pill
-        if (showAngleQuickBar) {
-            TurnaroundAngleBar(
-                activeAngle = activeOrbitAngle,
-                onSelectAngle = { angle ->
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    animateToAngle(angle.degrees)
-                },
+        // 5. Bottom Controls: Optional 4-Angle Quick Turnaround Bar, Caller Bottom-Start Slot, or 360° Reset Pill
+        if (bottomStartOverlay != null) {
+            Box(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 10.dp),
+                    .align(Alignment.BottomStart)
+                    .padding(12.dp),
+                content = bottomStartOverlay,
             )
-        } else if (interactive) {
+        } else if (!showAngleQuickBar && interactive) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
@@ -591,6 +619,19 @@ fun Avatar3DStage(
                     modifier = Modifier.size(16.dp),
                 )
             }
+        }
+
+        if (showAngleQuickBar) {
+            TurnaroundAngleBar(
+                activeAngle = activeOrbitAngle,
+                onSelectAngle = { angle ->
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    animateToAngle(angle.degrees)
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 10.dp),
+            )
         }
 
         // 6. Optional Caller Bottom-End Slot

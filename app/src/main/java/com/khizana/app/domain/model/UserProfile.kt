@@ -44,14 +44,47 @@ enum class BodyBuild(val labelAr: String) {
     BROAD("عريض الأكتاف"),
 }
 
+/**
+ * Fine-tuning anatomical morph target weights (`0.0f..1.0f`, neutral center = `0.5f`).
+ * Mapped directly to glTF BlendShapes / MorphTargets when supported by the 3D character rig.
+ */
+@Serializable
+data class AvatarMorphWeights(
+    val faceWidth: Float = 0.5f,
+    val jawSharpness: Float = 0.5f,
+    val chinLength: Float = 0.5f,
+    val eyeSize: Float = 0.5f,
+    val eyeSpacing: Float = 0.5f,
+    val eyebrowHeight: Float = 0.5f,
+    val eyebrowThickness: Float = 0.5f,
+    val noseSize: Float = 0.5f,
+    val noseLength: Float = 0.5f,
+    val mouthWidth: Float = 0.5f,
+    val lipFullness: Float = 0.5f,
+    val earSize: Float = 0.5f,
+)
+
 @Serializable
 data class AvatarConfig(
     val skinToneHex: String = "#E0AC69",
     val hairStyleId: String = "hair_short_01",
     val hairColorHex: String = "#1C1C1C",
     val facialHairId: String = "none",
+    val facialHairColorHex: String = "#1C1C1C",
+    val faceShapeId: String = "face_oval",
+    val jawShapeId: String = "jaw_balanced",
+    val chinShapeId: String = "chin_balanced",
+    val eyeShapeId: String = "eye_almond",
+    val eyeColorHex: String = "#4B3621",
+    val eyebrowShapeId: String = "brow_natural",
+    val eyebrowColorHex: String = "#1C1C1C",
+    val noseShapeId: String = "nose_straight",
+    val mouthShapeId: String = "mouth_medium",
+    val lipColorHex: String = "#C98276",
+    val earShapeId: String = "ear_medium",
     val glassesId: String = "none",
     val bodyBuild: BodyBuild = BodyBuild.REGULAR,
+    val morphWeights: AvatarMorphWeights = AvatarMorphWeights(),
     val customAvatarOverlayUrl: String? = null,
 )
 

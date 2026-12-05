@@ -20,6 +20,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.khizana.app.core.designsystem.KhizanaPalette
 import com.khizana.app.core.designsystem.KhizanaTheme
+import com.khizana.app.presentation.avatar_editor.AvatarEditorRoute
 import com.khizana.app.presentation.home_ready.OnboardingCompleteScreen
 import com.khizana.app.presentation.onboarding.LoginRoute
 import com.khizana.app.presentation.onboarding.ProfileSetupRoute
@@ -37,6 +38,9 @@ sealed interface KhizanaRoute {
 
     @Serializable
     data object Home : KhizanaRoute
+
+    @Serializable
+    data object AvatarEditor : KhizanaRoute
 }
 
 @Composable
@@ -109,12 +113,19 @@ fun KhizanaNavGraph(
                     isGuest = ready.user.isGuest,
                     isDarkTheme = isDarkTheme,
                     onToggleTheme = onToggleTheme,
+                    onOpenAvatarEditorClick = { navController.navigate(KhizanaRoute.AvatarEditor) },
                     onEditProfileClick = { navController.navigate(KhizanaRoute.ProfileSetup) },
                     onSignOutClick = onSignOut,
                 )
             } else {
                 SplashLoadingScreen()
             }
+        }
+
+        composable<KhizanaRoute.AvatarEditor> {
+            AvatarEditorRoute(
+                onNavigateBack = { navController.popBackStack() },
+            )
         }
     }
 }

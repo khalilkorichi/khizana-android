@@ -5,25 +5,27 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.khizana.app.core.designsystem.KhizanaTheme
-import com.khizana.app.presentation.showcase.DesignSystemShowcaseScreen
+import com.khizana.app.presentation.navigation.AppViewModel
+import com.khizana.app.presentation.navigation.KhizanaNavGraph
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+
+    private val appViewModel: AppViewModel by viewModels()
 
     @OptIn(ExperimentalSharedTransitionApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,7 +34,9 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val systemDark = isSystemInDarkTheme()
-            var isDarkTheme by rememberSaveable { mutableStateOf(systemDark) }
+            val darkThemeOverride by appViewModel.darkThemeOverride.collectAsStateWithLifecycle()
+            val rootState by appViewModel.rootState.collectAsStateWithLifecycle()
+            val isDarkTheme = darkThemeOverride ?: systemDark
 
             val view = LocalView.current
             SideEffect {
@@ -57,9 +61,11 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 KhizanaTheme(darkTheme = isDarkTheme) {
                     SharedTransitionLayout {
-                        DesignSystemShowcaseScreen(
+                        KhizanaNavGraph(
+                            rootState = rootState,
                             isDarkTheme = isDarkTheme,
-                            onToggleTheme = { isDarkTheme = !isDarkTheme },
+                            onToggleTheme = { appViewModel.toggleTheme(isDarkTheme) },
+                            onSignOut = appViewModel::signOut,
                         )
                     }
                 }

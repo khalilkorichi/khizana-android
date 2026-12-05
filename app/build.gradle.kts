@@ -53,6 +53,18 @@ android {
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", localProp("GOOGLE_WEB_CLIENT_ID").asBuildConfigString())
     }
 
+    signingConfigs {
+        create("release") {
+            val storePath = localProp("RELEASE_STORE_FILE")
+            if (storePath.isNotEmpty()) {
+                storeFile = rootProject.file(storePath)
+                storePassword = localProp("RELEASE_STORE_PASSWORD")
+                keyAlias = localProp("RELEASE_KEY_ALIAS", "khizana_release")
+                keyPassword = localProp("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             isMinifyEnabled = false
@@ -61,6 +73,10 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            val hasReleaseKeystore = localProp("RELEASE_STORE_FILE").isNotEmpty()
+            if (hasReleaseKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

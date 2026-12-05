@@ -24,6 +24,9 @@ import com.khizana.app.presentation.avatar_editor.AvatarEditorRoute
 import com.khizana.app.presentation.home_closet.HomeClosetRoute
 import com.khizana.app.presentation.onboarding.LoginRoute
 import com.khizana.app.presentation.onboarding.ProfileSetupRoute
+import com.khizana.app.presentation.size_matcher.QuickSizeMatcherRoute
+import com.khizana.app.presentation.stylist.DailyStylistRoute
+import com.khizana.app.presentation.travel.TravelBagRoute
 import com.khizana.app.presentation.wardrobe.GarmentDetailRoute
 import com.khizana.app.presentation.wardrobe.SmartAddGarmentRoute
 import kotlinx.serialization.Serializable
@@ -49,6 +52,15 @@ sealed interface KhizanaRoute {
 
     @Serializable
     data class GarmentDetail(val garmentId: String) : KhizanaRoute
+
+    @Serializable
+    data object SizeMatcher : KhizanaRoute
+
+    @Serializable
+    data object DailyStylist : KhizanaRoute
+
+    @Serializable
+    data object TravelBag : KhizanaRoute
 }
 
 @Composable
@@ -124,6 +136,9 @@ fun KhizanaNavGraph(
                     onOpenGarmentDetail = { garmentId ->
                         navController.navigate(KhizanaRoute.GarmentDetail(garmentId))
                     },
+                    onOpenSizeMatcher = { navController.navigate(KhizanaRoute.SizeMatcher) },
+                    onOpenDailyStylist = { navController.navigate(KhizanaRoute.DailyStylist) },
+                    onOpenTravelBag = { navController.navigate(KhizanaRoute.TravelBag) },
                     onSignOut = onSignOut,
                 )
             } else {
@@ -145,6 +160,24 @@ fun KhizanaNavGraph(
 
         composable<KhizanaRoute.GarmentDetail> {
             GarmentDetailRoute(
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<KhizanaRoute.SizeMatcher> {
+            QuickSizeMatcherRoute(
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<KhizanaRoute.DailyStylist> {
+            DailyStylistRoute(
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<KhizanaRoute.TravelBag> {
+            TravelBagRoute(
                 onNavigateBack = { navController.popBackStack() },
             )
         }

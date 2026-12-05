@@ -52,15 +52,18 @@ import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DocumentScanner
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.FaceRetouchingNatural
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.LocalLaundryService
+import androidx.compose.material.icons.rounded.Luggage
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Straighten
 import androidx.compose.material.icons.rounded.WarningAmber
+import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -124,6 +127,9 @@ fun HomeClosetRoute(
     onEditMeasurements: () -> Unit,
     onOpenAddGarment: () -> Unit,
     onOpenGarmentDetail: (String) -> Unit,
+    onOpenSizeMatcher: () -> Unit,
+    onOpenDailyStylist: () -> Unit,
+    onOpenTravelBag: () -> Unit,
     onSignOut: () -> Unit,
     viewModel: HomeClosetViewModel = hiltViewModel(),
 ) {
@@ -137,6 +143,9 @@ fun HomeClosetRoute(
         onEditMeasurements = onEditMeasurements,
         onOpenAddGarment = onOpenAddGarment,
         onOpenGarmentDetail = onOpenGarmentDetail,
+        onOpenSizeMatcher = onOpenSizeMatcher,
+        onOpenDailyStylist = onOpenDailyStylist,
+        onOpenTravelBag = onOpenTravelBag,
         onSignOut = onSignOut,
         onSelectBottomTab = viewModel::onSelectBottomTab,
         onSelectClosetSubTab = viewModel::onSelectClosetSubTab,
@@ -162,6 +171,9 @@ fun HomeClosetScreen(
     onEditMeasurements: () -> Unit,
     onOpenAddGarment: () -> Unit,
     onOpenGarmentDetail: (String) -> Unit,
+    onOpenSizeMatcher: () -> Unit,
+    onOpenDailyStylist: () -> Unit,
+    onOpenTravelBag: () -> Unit,
     onSignOut: () -> Unit,
     onSelectBottomTab: (HomeBottomTab) -> Unit,
     onSelectClosetSubTab: (ClosetSubTab) -> Unit,
@@ -426,12 +438,15 @@ fun HomeClosetScreen(
                             onOpenAddGarment = onOpenAddGarment,
                             onWearEquippedOutfitToday = onWearEquippedOutfitToday,
                             onOpenLaundryDialog = { showLaundryDialog = true },
+                            onOpenDailyStylist = onOpenDailyStylist,
+                            onOpenTravelBag = onOpenTravelBag,
                         )
 
                         HomeBottomTab.SIZES -> SizesSheetContent(
                             profile = state.profile,
                             measurements = state.measurements,
                             isGuest = state.isGuest,
+                            onOpenSizeMatcher = onOpenSizeMatcher,
                             onEditMeasurements = onEditMeasurements,
                         )
                     }
@@ -574,6 +589,8 @@ private fun ClosetSheetContent(
     onOpenAddGarment: () -> Unit,
     onWearEquippedOutfitToday: () -> Unit,
     onOpenLaundryDialog: () -> Unit,
+    onOpenDailyStylist: () -> Unit,
+    onOpenTravelBag: () -> Unit,
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         // Horizontal Gender-Adaptive Sub-Category Strip
@@ -611,14 +628,29 @@ private fun ClosetSheetContent(
             }
         }
 
-        // Compact Daily Wear + Smart Laundry Care Strip
+        // Compact Daily Stylist, Travel Bag, Wear Today & Laundry Strip
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 14.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            NeoBrutalistTag(
+                text = "منسق اليوم",
+                tone = NeoBrutalistTagTone.ElectricBlue,
+                leadingIcon = Icons.Rounded.WbSunny,
+                shadowOffset = 2.dp,
+                onClick = onOpenDailyStylist,
+            )
+            NeoBrutalistTag(
+                text = "حقيبة السفر",
+                tone = NeoBrutalistTagTone.Neutral,
+                leadingIcon = Icons.Rounded.Luggage,
+                shadowOffset = 2.dp,
+                onClick = onOpenTravelBag,
+            )
             NeoBrutalistTag(
                 text = "ارتديت اليوم",
                 tone = if (state.equippedGarments.isNotEmpty()) {
@@ -975,6 +1007,7 @@ private fun SizesSheetContent(
     profile: UserProfile,
     measurements: BodyMeasurements,
     isGuest: Boolean,
+    onOpenSizeMatcher: () -> Unit,
     onEditMeasurements: () -> Unit,
 ) {
     val colors = KhizanaTheme.colors
@@ -1048,6 +1081,14 @@ private fun SizesSheetContent(
                 SizeMeasureRow("طول القدم", "${measurements.footLengthCm} cm", "القصة المفضلة", profile.preferredFit.labelAr.substringBefore(" "))
             }
         }
+
+        NeoBrutalistButton(
+            text = "مقارنة المقاس أثناء التسوق",
+            onClick = onOpenSizeMatcher,
+            style = NeoBrutalistButtonStyle.AccentLime,
+            leadingIcon = Icons.Rounded.DocumentScanner,
+            modifier = Modifier.fillMaxWidth(),
+        )
 
         NeoBrutalistButton(
             text = "تعديل القياسات والمعايرة",
@@ -1501,6 +1542,9 @@ private fun HomeClosetDarkPreview() {
                 onEditMeasurements = {},
                 onOpenAddGarment = {},
                 onOpenGarmentDetail = {},
+                onOpenSizeMatcher = {},
+                onOpenDailyStylist = {},
+                onOpenTravelBag = {},
                 onSignOut = {},
                 onSelectBottomTab = {},
                 onSelectClosetSubTab = {},

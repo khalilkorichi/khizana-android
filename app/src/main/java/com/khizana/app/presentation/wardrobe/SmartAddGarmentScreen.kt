@@ -72,6 +72,7 @@ import com.khizana.app.core.designsystem.components.NeoBrutalistIconButton
 import com.khizana.app.core.designsystem.components.NeoBrutalistTag
 import com.khizana.app.core.designsystem.components.NeoBrutalistTagTone
 import com.khizana.app.core.designsystem.components.NeoBrutalistTextField
+import com.khizana.app.core.ui.rememberSafeCameraLauncher
 import com.khizana.app.domain.model.CareProfile
 import com.khizana.app.domain.model.GarmentCategory
 import com.khizana.app.domain.model.OccasionTag
@@ -162,17 +163,17 @@ fun SmartAddGarmentScreen(
         }
     }.getOrNull()
 
-    val garmentCameraLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.TakePicturePreview(),
-    ) { bmp -> if (bmp != null) onGarmentPhotoCaptured(bmp) }
+    val launchGarmentCamera = rememberSafeCameraLauncher(
+        onBitmapCaptured = onGarmentPhotoCaptured,
+    )
 
     val garmentGalleryLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia(),
     ) { uri -> uri?.let(::decodeUriBitmap)?.let(onGarmentPhotoCaptured) }
 
-    val careLabelCameraLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.TakePicturePreview(),
-    ) { bmp -> if (bmp != null) onCareLabelPhotoCaptured(bmp) }
+    val launchCareLabelCamera = rememberSafeCameraLauncher(
+        onBitmapCaptured = onCareLabelPhotoCaptured,
+    )
 
     val careLabelGalleryLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia(),
@@ -347,7 +348,7 @@ fun SmartAddGarmentScreen(
                     ) {
                         NeoBrutalistButton(
                             text = "تصوير القطعة",
-                            onClick = { garmentCameraLauncher.launch(null) },
+                            onClick = launchGarmentCamera,
                             style = NeoBrutalistButtonStyle.AccentLime,
                             leadingIcon = Icons.Rounded.CameraAlt,
                             enabled = !state.isProcessingPhoto,
@@ -590,7 +591,7 @@ fun SmartAddGarmentScreen(
                     ) {
                         NeoBrutalistButton(
                             text = "مسح الملصق بالكاميرا",
-                            onClick = { careLabelCameraLauncher.launch(null) },
+                            onClick = launchCareLabelCamera,
                             style = NeoBrutalistButtonStyle.PrimaryGradient,
                             leadingIcon = Icons.Rounded.DocumentScanner,
                             enabled = !state.isParsingCareLabel,

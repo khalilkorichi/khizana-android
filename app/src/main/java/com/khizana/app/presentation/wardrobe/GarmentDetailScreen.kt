@@ -1,11 +1,6 @@
 package com.khizana.app.presentation.wardrobe
 
 import android.graphics.Bitmap
-import android.graphics.ImageDecoder
-import android.os.Build
-import android.provider.MediaStore
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -69,6 +64,7 @@ import com.khizana.app.core.designsystem.components.NeoBrutalistIconButton
 import com.khizana.app.core.designsystem.components.NeoBrutalistTag
 import com.khizana.app.core.designsystem.components.NeoBrutalistTagTone
 import com.khizana.app.core.designsystem.components.NeoBrutalistTextField
+import com.khizana.app.core.ui.rememberSafeCameraLauncher
 import com.khizana.app.domain.model.WashStatus
 import com.khizana.app.presentation.home_closet.GarmentIllustrationCanvas
 
@@ -123,9 +119,9 @@ fun GarmentDetailScreen(
     val colors = KhizanaTheme.colors
     var customDamageNote by remember { mutableStateOf("") }
 
-    val labelCameraLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.TakePicturePreview(),
-    ) { bmp -> if (bmp != null) onRescanCareLabel(bmp) }
+    val launchLabelCamera = rememberSafeCameraLauncher(
+        onBitmapCaptured = onRescanCareLabel,
+    )
 
     Column(
         modifier = modifier
@@ -421,7 +417,7 @@ fun GarmentDetailScreen(
                             tone = NeoBrutalistTagTone.ElectricBlue,
                             leadingIcon = Icons.Rounded.DocumentScanner,
                             shadowOffset = 2.dp,
-                            onClick = { if (!state.isScanningLabel) labelCameraLauncher.launch(null) },
+                            onClick = { if (!state.isScanningLabel) launchLabelCamera() },
                         )
                     }
 

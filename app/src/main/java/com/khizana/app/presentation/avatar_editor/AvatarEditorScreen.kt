@@ -106,6 +106,7 @@ import com.khizana.app.core.designsystem.components.NeoBrutalistIconButton
 import com.khizana.app.core.designsystem.components.NeoBrutalistTag
 import com.khizana.app.core.designsystem.components.NeoBrutalistTagTone
 import com.khizana.app.core.designsystem.neoBrutalistShadow
+import com.khizana.app.core.ui.rememberSafeCameraLauncher
 import com.khizana.app.domain.model.AvatarMorphWeights
 import com.khizana.app.domain.model.BodyBuild
 import com.khizana.app.presentation.avatar3d.Avatar3DStage
@@ -242,13 +243,9 @@ fun AvatarEditorScreen(
     )
 
     // Camera & Gallery Launchers for Selfie-to-Avatar tab
-    val cameraLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicturePreview(),
-    ) { bitmap ->
-        if (bitmap != null) {
-            onSelfieCaptured(bitmap)
-        }
-    }
+    val launchSelfieCamera = rememberSafeCameraLauncher(
+        onBitmapCaptured = onSelfieCaptured,
+    )
 
     val galleryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -552,7 +549,7 @@ fun AvatarEditorScreen(
                         AvatarEditorCategory.SELFIE -> SelfieGenerationPage(
                             isAnalyzing = state.isAnalyzingSelfie,
                             previewBitmap = state.selfiePreviewBitmap,
-                            onLaunchCamera = { cameraLauncher.launch(null) },
+                            onLaunchCamera = launchSelfieCamera,
                             onLaunchGallery = {
                                 galleryLauncher.launch(
                                     PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly),

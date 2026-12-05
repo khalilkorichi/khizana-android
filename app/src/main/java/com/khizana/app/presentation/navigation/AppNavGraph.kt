@@ -24,6 +24,8 @@ import com.khizana.app.presentation.avatar_editor.AvatarEditorRoute
 import com.khizana.app.presentation.home_closet.HomeClosetRoute
 import com.khizana.app.presentation.onboarding.LoginRoute
 import com.khizana.app.presentation.onboarding.ProfileSetupRoute
+import com.khizana.app.presentation.wardrobe.GarmentDetailRoute
+import com.khizana.app.presentation.wardrobe.SmartAddGarmentRoute
 import kotlinx.serialization.Serializable
 
 sealed interface KhizanaRoute {
@@ -41,6 +43,12 @@ sealed interface KhizanaRoute {
 
     @Serializable
     data object AvatarEditor : KhizanaRoute
+
+    @Serializable
+    data object AddGarment : KhizanaRoute
+
+    @Serializable
+    data class GarmentDetail(val garmentId: String) : KhizanaRoute
 }
 
 @Composable
@@ -112,6 +120,10 @@ fun KhizanaNavGraph(
                     onToggleTheme = onToggleTheme,
                     onOpenAvatarEditor = { navController.navigate(KhizanaRoute.AvatarEditor) },
                     onEditMeasurements = { navController.navigate(KhizanaRoute.ProfileSetup) },
+                    onOpenAddGarment = { navController.navigate(KhizanaRoute.AddGarment) },
+                    onOpenGarmentDetail = { garmentId ->
+                        navController.navigate(KhizanaRoute.GarmentDetail(garmentId))
+                    },
                     onSignOut = onSignOut,
                 )
             } else {
@@ -121,6 +133,18 @@ fun KhizanaNavGraph(
 
         composable<KhizanaRoute.AvatarEditor> {
             AvatarEditorRoute(
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<KhizanaRoute.AddGarment> {
+            SmartAddGarmentRoute(
+                onNavigateBack = { navController.popBackStack() },
+            )
+        }
+
+        composable<KhizanaRoute.GarmentDetail> {
+            GarmentDetailRoute(
                 onNavigateBack = { navController.popBackStack() },
             )
         }

@@ -1,19 +1,24 @@
 package com.khizana.app.presentation.home_closet
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.khizana.app.data.worker.LaundryAutomationWorker
 import com.khizana.app.domain.model.BodyMeasurements
 import com.khizana.app.domain.model.Garment
 import com.khizana.app.domain.model.GarmentCategory
-import com.khizana.app.domain.model.Gender
 import com.khizana.app.domain.model.OccasionTag
 import com.khizana.app.domain.model.Outfit
 import com.khizana.app.domain.model.UserProfile
+import com.khizana.app.domain.model.WashStatus
 import com.khizana.app.domain.repository.AuthRepository
 import com.khizana.app.domain.repository.AuthSessionState
 import com.khizana.app.domain.repository.SizingRepository
 import com.khizana.app.domain.repository.WardrobeRepository
+import com.khizana.app.domain.usecase.GarmentCareEngine
+import com.khizana.app.domain.usecase.LaundryBatchSuggestion
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,6 +51,7 @@ data class HomeClosetUiState(
     val measurements: BodyMeasurements = BodyMeasurements(),
     val garments: List<Garment> = emptyList(),
     val outfits: List<Outfit> = emptyList(),
+    val laundryBatches: List<LaundryBatchSuggestion> = emptyList(),
     val selectedBottomTab: HomeBottomTab = HomeBottomTab.CLOSET,
     val selectedClosetSubTab: ClosetSubTab = ClosetSubTab.Category(GarmentCategory.TOPS),
     val equippedByCategory: Map<GarmentCategory, String> = emptyMap(),
@@ -56,6 +62,8 @@ data class HomeClosetUiState(
 ) {
     val canUndo: Boolean get() = undoStack.isNotEmpty()
     val canRedo: Boolean get() = redoStack.isNotEmpty()
+    val needsWashCount: Int get() = garments.count { it.lifecycleState.washStatus == WashStatus.NEEDS_WASH }
+    val inLaundryCount: Int get() = garments.count { it.lifecycleState.washStatus == WashStatus.IN_LAUNDRY }
 
     val equippedGarments: List<Garment>
         get() {
@@ -79,9 +87,11 @@ data class HomeClosetUiState(
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class HomeClosetViewModel @Inject constructor(
+    @ApplicationContext private val appContext: Context,
     private val authRepository: AuthRepository,
     private val sizingRepository: SizingRepository,
     private val wardrobeRepository: WardrobeRepository,
+    private val careEngine: GarmentCareEngine,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(HomeClosetUiState())
@@ -167,6 +177,7 @@ class HomeClosetViewModel @Inject constructor(
                             measurements = snap.measurements,
                             garments = snap.garments,
                             outfits = snap.outfits,
+                            laundryBatches = careEngine.groupSmartLaundryBatches(snap.garments),
                             selectedClosetSubTab = resolvedSubTab,
                             equippedByCategory = nextEquipped,
                         )
@@ -283,32 +294,12 @@ class HomeClosetViewModel @Inject constructor(
         }
     }
 
-    fun onQuickAddGarment(
-        name: String,
-        category: GarmentCategory,
-        brand: String,
-        sizeLabel: String,
-        colorHex: String,
-    ) {
-        val state = _uiState.value
-        val cleanName = name.trim().ifBlank { category.labelFor(state.profile.gender) }
-        val defaultSize = sizeLabel.trim().ifBlank {
-            when (category) {
-                GarmentCategory.BOTTOMS -> state.measurements.standardBottomSize
-                GarmentCategory.SHOES -> "EU ${state.measurements.shoeSizeEu.toInt()}"
-                GarmentCategory.ACCESSORIES -> "One Size"
-                else -> state.measurements.standardTopSize
-            }
+    fun onWearEquippedOutfitToday() {
+        val equipped = _uiState.value.equippedGarments
+        if (equipped.isEmpty()) {
+            _uiState.update { it.copy(bannerMessageAr = "اختر قطعة واحدة على الأقل لتسجيل لبسة اليوم") }
+            return
         }
-        val subCat = when (category) {
-            GarmentCategory.TOPS -> if (state.profile.gender == Gender.FEMALE) "BLOUSE" else "BUTTON_SHIRT"
-            GarmentCategory.BOTTOMS -> "JEANS"
-            GarmentCategory.OUTERWEAR -> if (state.profile.gender == Gender.FEMALE) "ABAYA" else "PUFFER"
-            GarmentCategory.DRESSES -> "MIDI_DRESS"
-            GarmentCategory.SHOES -> "SNEAKERS"
-            GarmentCategory.ACCESSORIES -> if (state.profile.gender == Gender.FEMALE) "HANDBAG" else "CAP"
-        }
-
         viewModelScope.launch {
             _uiState.update { it.copy(isSavingAction = true) }
             val session = authRepository.sessionState.first { it !is AuthSessionState.Loading }
@@ -316,24 +307,20 @@ class HomeClosetViewModel @Inject constructor(
                 _uiState.update { it.copy(isSavingAction = false) }
                 return@launch
             }
-            val garment = Garment(
-                name = cleanName,
-                genderCategory = state.profile.gender.name,
-                category = category,
-                subCategory = subCat,
-                brand = brand.trim(),
-                sizeLabel = defaultSize,
-                primaryColorHex = colorHex,
-                imageSource = "MANUAL_QUICK_ADD",
-            )
-            wardrobeRepository.saveGarment(session.user.uid, garment, session.user.isGuest).fold(
+            val updatedGarments = equipped.map { careEngine.recordWear(it) }
+            val needsWashNow = updatedGarments.count { it.lifecycleState.washStatus == WashStatus.NEEDS_WASH }
+            wardrobeRepository.updateGarmentsBatch(session.user.uid, updatedGarments, session.user.isGuest).fold(
                 onSuccess = {
+                    runCatching { LaundryAutomationWorker.triggerImmediateCheck(appContext) }
+                    val message = if (needsWashNow > 0) {
+                        "تم تسجيل لبسة اليوم (${updatedGarments.size} قطع) • $needsWashNow منها تحتاج غسيل الآن"
+                    } else {
+                        "تم تسجيل لبسة اليوم لـ ${updatedGarments.size} قطع وتحديث حالتها"
+                    }
                     _uiState.update {
                         it.copy(
                             isSavingAction = false,
-                            selectedBottomTab = HomeBottomTab.CLOSET,
-                            selectedClosetSubTab = ClosetSubTab.Category(category),
-                            bannerMessageAr = "تمت إضافة «$cleanName» إلى خزانتك",
+                            bannerMessageAr = message,
                         )
                     }
                 },
@@ -341,7 +328,38 @@ class HomeClosetViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isSavingAction = false,
-                            bannerMessageAr = "تعذر إضافة القطعة، حاول مرة أخرى",
+                            bannerMessageAr = "تعذر تسجيل لبسة اليوم، حاول مرة أخرى",
+                        )
+                    }
+                },
+            )
+        }
+    }
+
+    fun onMarkLaundryBatchWashed(batch: LaundryBatchSuggestion) {
+        if (batch.garments.isEmpty()) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isSavingAction = true) }
+            val session = authRepository.sessionState.first { it !is AuthSessionState.Loading }
+            if (session !is AuthSessionState.Authenticated) {
+                _uiState.update { it.copy(isSavingAction = false) }
+                return@launch
+            }
+            val cleaned = batch.garments.map { careEngine.markWashedClean(it) }
+            wardrobeRepository.updateGarmentsBatch(session.user.uid, cleaned, session.user.isGuest).fold(
+                onSuccess = {
+                    _uiState.update {
+                        it.copy(
+                            isSavingAction = false,
+                            bannerMessageAr = "تم تحديث ${cleaned.size} قطع إلى نظيفة وجاهزة للارتداء",
+                        )
+                    }
+                },
+                onFailure = {
+                    _uiState.update {
+                        it.copy(
+                            isSavingAction = false,
+                            bannerMessageAr = "تعذر تحديث حالة الغسيل، حاول مرة أخرى",
                         )
                     }
                 },

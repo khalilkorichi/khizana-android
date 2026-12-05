@@ -19,6 +19,7 @@ interface WardrobeRepository {
     )
 
     suspend fun saveGarment(uid: String, garment: Garment, isGuest: Boolean): Result<Unit>
+    suspend fun updateGarmentsBatch(uid: String, garments: List<Garment>, isGuest: Boolean): Result<Unit>
     suspend fun deleteGarment(uid: String, garmentId: String, isGuest: Boolean): Result<Unit>
 
     suspend fun saveOutfit(uid: String, outfit: Outfit, isGuest: Boolean): Result<Unit>

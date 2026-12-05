@@ -171,6 +171,36 @@ class FirestoreWardrobeRepoImpl @Inject constructor(
         }
     }
 
+    override suspend fun updateGarmentsBatch(
+        uid: String,
+        garments: List<Garment>,
+        isGuest: Boolean,
+    ): Result<Unit> = withContext(ioDispatcher) {
+        runCatching {
+            if (garments.isEmpty()) return@runCatching
+            if (isGuest) {
+                val updatesById = garments.associateBy { it.id }
+                val existing = observeWardrobe(uid, isGuest = true).first()
+                val merged = existing.map { current -> updatesById[current.id] ?: current }
+                preferencesDataStore.saveGuestWardrobe(json.encodeToString(merged))
+                return@runCatching
+            }
+
+            val wardrobeRef = firestore
+                .collection(COLLECTION_USERS)
+                .document(uid)
+                .collection(COLLECTION_WARDROBE)
+            val batch = firestore.batch()
+            garments.forEach { garment ->
+                batch.set(wardrobeRef.document(garment.id), garment.toFirestoreMap(), SetOptions.merge())
+            }
+            withTimeoutOrNull(SERVER_ACK_TIMEOUT_MS) {
+                batch.commit().await()
+            }
+            Unit
+        }
+    }
+
     override suspend fun deleteGarment(
         uid: String,
         garmentId: String,

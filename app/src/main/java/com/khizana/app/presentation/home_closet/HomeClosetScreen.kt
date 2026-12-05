@@ -6,9 +6,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -44,6 +46,7 @@ import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Checkroom
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
@@ -52,9 +55,12 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.FaceRetouchingNatural
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.LocalLaundryService
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Straighten
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -71,7 +77,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -106,22 +111,10 @@ import com.khizana.app.domain.model.OccasionTag
 import com.khizana.app.domain.model.Outfit
 import com.khizana.app.domain.model.UserProfile
 import com.khizana.app.domain.model.WashStatus
+import com.khizana.app.domain.usecase.LaundryBatchSuggestion
 import com.khizana.app.presentation.avatar3d.Avatar3DStage
 import com.khizana.app.presentation.avatar3d.Avatar3DState
 import com.khizana.app.presentation.avatar3d.AvatarCameraMode
-
-private val QuickGarmentColors = listOf(
-    "#F7F9FC",
-    "#1A1D26",
-    "#252943",
-    "#3A4EFB",
-    "#33A4FA",
-    "#2D6A5B",
-    "#C9B08F",
-    "#6B4226",
-    "#8B2E3C",
-    "#E3FF3B",
-)
 
 @Composable
 fun HomeClosetRoute(
@@ -129,6 +122,8 @@ fun HomeClosetRoute(
     onToggleTheme: () -> Unit,
     onOpenAvatarEditor: () -> Unit,
     onEditMeasurements: () -> Unit,
+    onOpenAddGarment: () -> Unit,
+    onOpenGarmentDetail: (String) -> Unit,
     onSignOut: () -> Unit,
     viewModel: HomeClosetViewModel = hiltViewModel(),
 ) {
@@ -140,6 +135,8 @@ fun HomeClosetRoute(
         onToggleTheme = onToggleTheme,
         onOpenAvatarEditor = onOpenAvatarEditor,
         onEditMeasurements = onEditMeasurements,
+        onOpenAddGarment = onOpenAddGarment,
+        onOpenGarmentDetail = onOpenGarmentDetail,
         onSignOut = onSignOut,
         onSelectBottomTab = viewModel::onSelectBottomTab,
         onSelectClosetSubTab = viewModel::onSelectClosetSubTab,
@@ -149,7 +146,8 @@ fun HomeClosetRoute(
         onUndoOutfit = viewModel::onUndoOutfit,
         onRedoOutfit = viewModel::onRedoOutfit,
         onSaveCurrentOutfit = viewModel::onSaveCurrentOutfit,
-        onQuickAddGarment = viewModel::onQuickAddGarment,
+        onWearEquippedOutfitToday = viewModel::onWearEquippedOutfitToday,
+        onMarkLaundryBatchWashed = viewModel::onMarkLaundryBatchWashed,
         onDismissBanner = viewModel::onDismissBanner,
     )
 }
@@ -162,6 +160,8 @@ fun HomeClosetScreen(
     onToggleTheme: () -> Unit,
     onOpenAvatarEditor: () -> Unit,
     onEditMeasurements: () -> Unit,
+    onOpenAddGarment: () -> Unit,
+    onOpenGarmentDetail: (String) -> Unit,
     onSignOut: () -> Unit,
     onSelectBottomTab: (HomeBottomTab) -> Unit,
     onSelectClosetSubTab: (ClosetSubTab) -> Unit,
@@ -171,7 +171,8 @@ fun HomeClosetScreen(
     onUndoOutfit: () -> Unit,
     onRedoOutfit: () -> Unit,
     onSaveCurrentOutfit: (String, OccasionTag) -> Unit,
-    onQuickAddGarment: (String, GarmentCategory, String, String, String) -> Unit,
+    onWearEquippedOutfitToday: () -> Unit,
+    onMarkLaundryBatchWashed: (LaundryBatchSuggestion) -> Unit,
     onDismissBanner: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -180,7 +181,7 @@ fun HomeClosetScreen(
 
     var cameraMode by remember { mutableStateOf(AvatarCameraMode.FULL_BODY) }
     var showSaveOutfitDialog by remember { mutableStateOf(false) }
-    var showQuickAddDialog by remember { mutableStateOf(false) }
+    var showLaundryDialog by remember { mutableStateOf(false) }
     var showQuickSettingsDialog by remember { mutableStateOf(false) }
 
     // Draggable split screen ratio: default 52% top 3D stage / 48% interactive bottom sheet
@@ -324,7 +325,7 @@ fun HomeClosetScreen(
                             NeoBrutalistIconButton(
                                 icon = Icons.Rounded.Add,
                                 contentDescription = "إضافة قطعة",
-                                onClick = { showQuickAddDialog = true },
+                                onClick = onOpenAddGarment,
                                 backgroundBrush = KhizanaPalette.HeroBlueGradient,
                                 iconTint = KhizanaPalette.PureWhite,
                                 borderColor = KhizanaPalette.CoolBlack,
@@ -419,9 +420,12 @@ fun HomeClosetScreen(
                             state = state,
                             onSelectSubTab = onSelectClosetSubTab,
                             onToggleEquipGarment = onToggleEquipGarment,
+                            onOpenGarmentDetail = onOpenGarmentDetail,
                             onApplyOutfit = onApplyOutfit,
                             onDeleteOutfit = onDeleteOutfit,
-                            onOpenAddGarment = { showQuickAddDialog = true },
+                            onOpenAddGarment = onOpenAddGarment,
+                            onWearEquippedOutfitToday = onWearEquippedOutfitToday,
+                            onOpenLaundryDialog = { showLaundryDialog = true },
                         )
 
                         HomeBottomTab.SIZES -> SizesSheetContent(
@@ -516,16 +520,18 @@ fun HomeClosetScreen(
         )
     }
 
-    // Dialog 2: Quick Add Garment
-    if (showQuickAddDialog) {
-        QuickAddGarmentDialog(
-            gender = state.profile.gender,
-            defaultCategory = (state.selectedClosetSubTab as? ClosetSubTab.Category)?.category
-                ?: GarmentCategory.TOPS,
-            onDismiss = { showQuickAddDialog = false },
-            onAdd = { name, category, brand, size, colorHex ->
-                showQuickAddDialog = false
-                onQuickAddGarment(name, category, brand, size, colorHex)
+    // Dialog 2: Smart Laundry & Garment Care Hub
+    if (showLaundryDialog) {
+        SmartLaundryDialog(
+            batches = state.laundryBatches,
+            totalGarments = state.garments.size,
+            inLaundryCount = state.inLaundryCount,
+            isSaving = state.isSavingAction,
+            onDismiss = { showLaundryDialog = false },
+            onMarkBatchWashed = onMarkLaundryBatchWashed,
+            onInspectGarment = { garmentId ->
+                showLaundryDialog = false
+                onOpenGarmentDetail(garmentId)
             },
         )
     }
@@ -562,12 +568,13 @@ private fun ClosetSheetContent(
     state: HomeClosetUiState,
     onSelectSubTab: (ClosetSubTab) -> Unit,
     onToggleEquipGarment: (Garment) -> Unit,
+    onOpenGarmentDetail: (String) -> Unit,
     onApplyOutfit: (Outfit) -> Unit,
     onDeleteOutfit: (String) -> Unit,
     onOpenAddGarment: () -> Unit,
+    onWearEquippedOutfitToday: () -> Unit,
+    onOpenLaundryDialog: () -> Unit,
 ) {
-    val colors = KhizanaTheme.colors
-
     Column(modifier = Modifier.fillMaxSize()) {
         // Horizontal Gender-Adaptive Sub-Category Strip
         LazyRow(
@@ -604,7 +611,43 @@ private fun ClosetSheetContent(
             }
         }
 
-        Spacer(modifier = Modifier.height(6.dp))
+        // Compact Daily Wear + Smart Laundry Care Strip
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            NeoBrutalistTag(
+                text = "ارتديت اليوم",
+                tone = if (state.equippedGarments.isNotEmpty()) {
+                    NeoBrutalistTagTone.Clean
+                } else {
+                    NeoBrutalistTagTone.Neutral
+                },
+                leadingIcon = Icons.Rounded.CheckCircle,
+                shadowOffset = 2.dp,
+                onClick = onWearEquippedOutfitToday,
+            )
+            NeoBrutalistTag(
+                text = if (state.needsWashCount > 0) {
+                    "العناية والغسيل (${state.needsWashCount})"
+                } else {
+                    "سلة الغسيل"
+                },
+                tone = if (state.needsWashCount > 0) {
+                    NeoBrutalistTagTone.NeedsWash
+                } else {
+                    NeoBrutalistTagTone.Neutral
+                },
+                leadingIcon = Icons.Rounded.LocalLaundryService,
+                shadowOffset = 2.dp,
+                onClick = onOpenLaundryDialog,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
 
         when (val activeSub = state.selectedClosetSubTab) {
             ClosetSubTab.Outfits -> {
@@ -661,6 +704,7 @@ private fun ClosetSheetContent(
                                 garment = garment,
                                 isEquipped = isEquipped,
                                 onClick = { onToggleEquipGarment(garment) },
+                                onOpenDetail = { onOpenGarmentDetail(garment.id) },
                             )
                         }
                     }
@@ -670,11 +714,13 @@ private fun ClosetSheetContent(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun GarmentGridCard(
     garment: Garment,
     isEquipped: Boolean,
     onClick: () -> Unit,
+    onOpenDetail: () -> Unit,
 ) {
     val colors = KhizanaTheme.colors
     val haptic = LocalHapticFeedback.current
@@ -713,10 +759,16 @@ private fun GarmentGridCard(
                     color = if (isEquipped) KhizanaPalette.AcidLime else colors.border,
                     shape = cardShape,
                 )
-                .clickable {
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onClick()
-                },
+                .combinedClickable(
+                    onClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onClick()
+                    },
+                    onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onOpenDetail()
+                    },
+                ),
         ) {
             if (!garment.imageUrl.isNullOrBlank()) {
                 AsyncImage(
@@ -738,16 +790,30 @@ private fun GarmentGridCard(
                 )
             }
 
-            // Wash Status Dot (Top-Start)
-            Box(
+            // Wash Status Dot (Top-Start) + Low-Condition Warning
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(6.dp)
-                    .size(10.dp)
-                    .clip(CircleShape)
-                    .background(statusDotColor)
-                    .border(1.5.dp, KhizanaPalette.CoolBlack, CircleShape),
-            )
+                    .padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(statusDotColor)
+                        .border(1.5.dp, KhizanaPalette.CoolBlack, CircleShape),
+                )
+                if (garment.lifecycleState.conditionScore <= 35) {
+                    Icon(
+                        imageVector = Icons.Rounded.WarningAmber,
+                        contentDescription = "تحتاج عناية أو تجديد",
+                        tint = KhizanaPalette.StatusWornCoral,
+                        modifier = Modifier.size(13.dp),
+                    )
+                }
+            }
 
             // Equipped Checkmark (Top-End)
             if (isEquipped) {
@@ -768,6 +834,29 @@ private fun GarmentGridCard(
                         modifier = Modifier.size(13.dp),
                     )
                 }
+            }
+
+            // Garment Care & Details Quick Button (Bottom-Start)
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(5.dp)
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(KhizanaPalette.CoolBlack.copy(alpha = 0.78f))
+                    .border(1.dp, KhizanaPalette.CoolWhite.copy(alpha = 0.7f), CircleShape)
+                    .clickable {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onOpenDetail()
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Info,
+                    contentDescription = "تفاصيل القطعة والعناية",
+                    tint = KhizanaPalette.CoolWhite,
+                    modifier = Modifier.size(13.dp),
+                )
             }
 
             // Size Pill (Bottom-End)
@@ -797,6 +886,7 @@ private fun GarmentGridCard(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
+            modifier = Modifier.clickable { onOpenDetail() },
         )
     }
 }
@@ -1166,19 +1256,16 @@ private fun SaveOutfitDialog(
 }
 
 @Composable
-private fun QuickAddGarmentDialog(
-    gender: Gender,
-    defaultCategory: GarmentCategory,
+private fun SmartLaundryDialog(
+    batches: List<LaundryBatchSuggestion>,
+    totalGarments: Int,
+    inLaundryCount: Int,
+    isSaving: Boolean,
     onDismiss: () -> Unit,
-    onAdd: (String, GarmentCategory, String, String, String) -> Unit,
+    onMarkBatchWashed: (LaundryBatchSuggestion) -> Unit,
+    onInspectGarment: (String) -> Unit,
 ) {
     val colors = KhizanaTheme.colors
-    var name by remember { mutableStateOf("") }
-    var brand by remember { mutableStateOf("") }
-    var size by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf(defaultCategory) }
-    var selectedColor by remember { mutableStateOf(QuickGarmentColors[3]) }
-    val allowedCategories = remember(gender) { GarmentCategory.closetTabsFor(gender) }
 
     Dialog(onDismissRequest = onDismiss) {
         NeoBrutalistCard(
@@ -1194,110 +1281,125 @@ private fun QuickAddGarmentDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(
-                    text = "إضافة قطعة إلى خزانتك",
-                    style = MaterialTheme.typography.titleLarge,
-                    color = colors.textPrimary,
-                )
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    allowedCategories.forEach { cat ->
-                        NeoBrutalistTag(
-                            text = cat.labelFor(gender),
-                            tone = if (cat == category) NeoBrutalistTagTone.AccentLime else NeoBrutalistTagTone.Neutral,
-                            shadowOffset = if (cat == category) 2.dp else 0.dp,
-                            onClick = { category = cat },
-                        )
-                    }
-                }
-
-                NeoBrutalistTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    label = "اسم القطعة",
-                    placeholder = "مثال: قميص كتان أبيض",
-                )
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    NeoBrutalistTextField(
-                        value = brand,
-                        onValueChange = { brand = it },
-                        label = "العلامة (اختياري)",
-                        placeholder = "Zara",
-                        modifier = Modifier.weight(1f),
+                    Text(
+                        text = "سلة الغسيل والعناية الذكية",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colors.textPrimary,
                     )
-                    NeoBrutalistTextField(
-                        value = size,
-                        onValueChange = { size = it },
-                        label = "المقاس",
-                        placeholder = "M",
-                        modifier = Modifier.weight(0.75f),
+                    Icon(
+                        imageVector = Icons.Rounded.LocalLaundryService,
+                        contentDescription = null,
+                        tint = if (batches.isNotEmpty()) KhizanaPalette.StatusNeedsWashAmber else KhizanaPalette.StatusCleanMint,
+                        modifier = Modifier.size(24.dp),
                     )
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "لون القطعة",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = colors.textPrimary,
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                if (batches.isEmpty()) {
+                    NeoBrutalistCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        backgroundColor = colors.surfaceMuted,
+                        shadowOffset = 0.dp,
+                        cornerRadius = 14.dp,
+                        contentPadding = PaddingValues(16.dp),
                     ) {
-                        QuickGarmentColors.forEach { hex ->
-                            val isSelected = hex == selectedColor
-                            val fill = remember(hex) { Color(android.graphics.Color.parseColor(hex)) }
-                            val checkTint = if (fill.luminance() > 0.55f) KhizanaPalette.CoolBlack else KhizanaPalette.PureWhite
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(fill)
-                                    .border(
-                                        width = if (isSelected) 3.dp else 2.dp,
-                                        color = if (isSelected) KhizanaPalette.AcidLime else colors.border,
-                                        shape = RoundedCornerShape(10.dp),
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = "جميع قطع خزانتك نظيفة وجاهزة للارتداء",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = colors.textPrimary,
+                                textAlign = TextAlign.Center,
+                            )
+                            Text(
+                                text = "إجمالي القطع في خزانتك: $totalGarments قطعة" +
+                                    if (inLaundryCount > 0) " • قيد الغسيل: $inLaundryCount" else "",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.textSecondary,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                } else {
+                    Text(
+                        text = "تم فرز القطع التي تحتاج غسيل تلقائياً حسب اللون وحرارة الغسيل الآمنة:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.textSecondary,
+                    )
+
+                    batches.forEach { batch ->
+                        NeoBrutalistCard(
+                            modifier = Modifier.fillMaxWidth(),
+                            backgroundColor = colors.surfaceMuted,
+                            shadowOffset = 2.dp,
+                            cornerRadius = 14.dp,
+                            contentPadding = PaddingValues(12.dp),
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        text = batch.titleAr,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = colors.textPrimary,
+                                        modifier = Modifier.weight(1f),
                                     )
-                                    .clickable { selectedColor = hex },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (isSelected) {
-                                    Icon(Icons.Rounded.Check, null, tint = checkTint, modifier = Modifier.size(16.dp))
+                                    NeoBrutalistTag(
+                                        text = "${batch.garments.size} قطع",
+                                        tone = if (batch.isReadyForWashNotification) {
+                                            NeoBrutalistTagTone.NeedsWash
+                                        } else {
+                                            NeoBrutalistTagTone.Neutral
+                                        },
+                                        shadowOffset = 0.dp,
+                                    )
                                 }
+
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    batch.garments.forEach { item ->
+                                        NeoBrutalistTag(
+                                            text = item.name,
+                                            tone = NeoBrutalistTagTone.Neutral,
+                                            shadowOffset = 0.dp,
+                                            onClick = { onInspectGarment(item.id) },
+                                        )
+                                    }
+                                }
+
+                                NeoBrutalistButton(
+                                    text = "تم غسل الدفعة وتنظيفها",
+                                    onClick = { onMarkBatchWashed(batch) },
+                                    style = NeoBrutalistButtonStyle.AccentLime,
+                                    leadingIcon = Icons.Rounded.Check,
+                                    enabled = !isSaving,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
                             }
                         }
                     }
                 }
 
-                Row(
+                NeoBrutalistButton(
+                    text = "إغلاق",
+                    onClick = onDismiss,
+                    style = NeoBrutalistButtonStyle.Surface,
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    NeoBrutalistButton(
-                        text = "إضافة",
-                        onClick = { onAdd(name, category, brand, size, selectedColor) },
-                        style = NeoBrutalistButtonStyle.PrimaryGradient,
-                        leadingIcon = Icons.Rounded.Add,
-                        modifier = Modifier.weight(1f),
-                    )
-                    NeoBrutalistButton(
-                        text = "إلغاء",
-                        onClick = onDismiss,
-                        style = NeoBrutalistButtonStyle.Surface,
-                        modifier = Modifier.weight(0.7f),
-                    )
-                }
+                )
             }
         }
     }
@@ -1397,6 +1499,8 @@ private fun HomeClosetDarkPreview() {
                 onToggleTheme = {},
                 onOpenAvatarEditor = {},
                 onEditMeasurements = {},
+                onOpenAddGarment = {},
+                onOpenGarmentDetail = {},
                 onSignOut = {},
                 onSelectBottomTab = {},
                 onSelectClosetSubTab = {},
@@ -1406,7 +1510,8 @@ private fun HomeClosetDarkPreview() {
                 onUndoOutfit = {},
                 onRedoOutfit = {},
                 onSaveCurrentOutfit = { _, _ -> },
-                onQuickAddGarment = { _, _, _, _, _ -> },
+                onWearEquippedOutfitToday = {},
+                onMarkLaundryBatchWashed = {},
                 onDismissBanner = {},
             )
         }

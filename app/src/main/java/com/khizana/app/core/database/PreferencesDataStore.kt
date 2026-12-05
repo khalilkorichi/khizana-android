@@ -39,6 +39,14 @@ class PreferencesDataStore @Inject constructor(
         prefs[KEY_GUEST_MEASUREMENTS_JSON]
     }
 
+    val guestWardrobeJson: Flow<String?> = dataStore.data.map { prefs ->
+        prefs[KEY_GUEST_WARDROBE_JSON]
+    }
+
+    val guestOutfitsJson: Flow<String?> = dataStore.data.map { prefs ->
+        prefs[KEY_GUEST_OUTFITS_JSON]
+    }
+
     suspend fun setDarkThemeOverride(isDark: Boolean) {
         dataStore.edit { prefs ->
             prefs[KEY_DARK_THEME_OVERRIDE] = isDark
@@ -58,6 +66,18 @@ class PreferencesDataStore @Inject constructor(
         }
     }
 
+    suspend fun saveGuestWardrobe(wardrobeJson: String) {
+        dataStore.edit { prefs ->
+            prefs[KEY_GUEST_WARDROBE_JSON] = wardrobeJson
+        }
+    }
+
+    suspend fun saveGuestOutfits(outfitsJson: String) {
+        dataStore.edit { prefs ->
+            prefs[KEY_GUEST_OUTFITS_JSON] = outfitsJson
+        }
+    }
+
     suspend fun clearGuestSession() {
         dataStore.edit { prefs ->
             prefs[KEY_IS_GUEST_MODE] = false
@@ -69,5 +89,7 @@ class PreferencesDataStore @Inject constructor(
         private val KEY_IS_GUEST_MODE = booleanPreferencesKey("is_guest_mode")
         private val KEY_GUEST_PROFILE_JSON = stringPreferencesKey("guest_profile_json")
         private val KEY_GUEST_MEASUREMENTS_JSON = stringPreferencesKey("guest_measurements_json")
+        private val KEY_GUEST_WARDROBE_JSON = stringPreferencesKey("guest_wardrobe_json")
+        private val KEY_GUEST_OUTFITS_JSON = stringPreferencesKey("guest_outfits_json")
     }
 }

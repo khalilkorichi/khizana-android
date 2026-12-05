@@ -21,7 +21,7 @@ import androidx.navigation.compose.rememberNavController
 import com.khizana.app.core.designsystem.KhizanaPalette
 import com.khizana.app.core.designsystem.KhizanaTheme
 import com.khizana.app.presentation.avatar_editor.AvatarEditorRoute
-import com.khizana.app.presentation.home_ready.OnboardingCompleteScreen
+import com.khizana.app.presentation.home_closet.HomeClosetRoute
 import com.khizana.app.presentation.onboarding.LoginRoute
 import com.khizana.app.presentation.onboarding.ProfileSetupRoute
 import kotlinx.serialization.Serializable
@@ -107,15 +107,12 @@ fun KhizanaNavGraph(
         composable<KhizanaRoute.Home> {
             val ready = rootState as? AppRootState.Ready
             if (ready != null) {
-                OnboardingCompleteScreen(
-                    profile = ready.profile,
-                    measurements = ready.measurements,
-                    isGuest = ready.user.isGuest,
+                HomeClosetRoute(
                     isDarkTheme = isDarkTheme,
                     onToggleTheme = onToggleTheme,
-                    onOpenAvatarEditorClick = { navController.navigate(KhizanaRoute.AvatarEditor) },
-                    onEditProfileClick = { navController.navigate(KhizanaRoute.ProfileSetup) },
-                    onSignOutClick = onSignOut,
+                    onOpenAvatarEditor = { navController.navigate(KhizanaRoute.AvatarEditor) },
+                    onEditMeasurements = { navController.navigate(KhizanaRoute.ProfileSetup) },
+                    onSignOut = onSignOut,
                 )
             } else {
                 SplashLoadingScreen()
